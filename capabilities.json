@@ -4,65 +4,113 @@
       "name": "category",
       "kind": "Grouping",
       "displayName": "Axis",
-      "description": "The columns (or bars): month, region, product."
+      "displayNameKey": "Role_category",
+      "description": "The columns (or bars): month, region, product.",
+      "descriptionKey": "Role_category_Desc"
     },
     {
       "name": "series",
       "kind": "Grouping",
       "displayName": "Legend",
-      "description": "What each column is made of: channel, brand, segment. One series per value."
+      "displayNameKey": "Role_series",
+      "description": "What each column is made of: channel, brand, segment. One series per value.",
+      "descriptionKey": "Role_series_Desc"
     },
     {
       "name": "panel",
       "kind": "Grouping",
       "displayName": "Small multiples (Pro)",
-      "description": "One chart per value, on a shared scale."
+      "displayNameKey": "Role_panel",
+      "description": "One chart per value, on a shared scale.",
+      "descriptionKey": "Role_panel_Desc"
     },
     {
       "name": "values",
       "kind": "Measure",
       "displayName": "Values",
-      "description": "One measure with a Legend, or several measures without a Legend (one series per measure)."
+      "displayNameKey": "Role_values",
+      "description": "One measure with a Legend, or several measures without a Legend (one series per measure).",
+      "descriptionKey": "Role_values_Desc"
     },
     {
       "name": "comparison",
       "kind": "Measure",
       "displayName": "Compare with (Pro)",
-      "description": "The same measure for another period, for the change in mix."
+      "displayNameKey": "Role_comparison",
+      "description": "The same measure for another period, for the change in mix.",
+      "descriptionKey": "Role_comparison_Desc"
     },
     {
       "name": "tooltips",
       "kind": "Measure",
       "displayName": "Tooltips",
-      "description": "Extra values in the tooltip, up to 10."
+      "displayNameKey": "Role_tooltips",
+      "description": "Extra values in the tooltip, up to 10.",
+      "descriptionKey": "Role_tooltips_Desc"
     }
   ],
   "dataViewMappings": [
     {
       "conditions": [
         {
-          "category": { "max": 1 },
-          "series": { "max": 0 },
-          "panel": { "max": 1 },
-          "values": { "max": 10 },
-          "comparison": { "max": 1 },
-          "tooltips": { "max": 10 }
+          "category": {
+            "max": 1
+          },
+          "series": {
+            "max": 0
+          },
+          "panel": {
+            "max": 1
+          },
+          "values": {
+            "max": 10
+          },
+          "comparison": {
+            "max": 1
+          },
+          "tooltips": {
+            "max": 10
+          }
         },
         {
-          "category": { "max": 1 },
-          "series": { "max": 1 },
-          "panel": { "max": 1 },
-          "values": { "max": 1 },
-          "comparison": { "max": 1 },
-          "tooltips": { "max": 10 }
+          "category": {
+            "max": 1
+          },
+          "series": {
+            "max": 1
+          },
+          "panel": {
+            "max": 1
+          },
+          "values": {
+            "max": 1
+          },
+          "comparison": {
+            "max": 1
+          },
+          "tooltips": {
+            "max": 10
+          }
         }
       ],
       "categorical": {
         "categories": {
           "select": [
-            { "bind": { "to": "category" } },
-            { "bind": { "to": "series" } },
-            { "bind": { "to": "panel" } }
+            {
+              "bind": {
+                "to": "category"
+              }
+            },
+            {
+              "bind": {
+                "to": "series"
+              }
+            },
+            {
+              "bind": {
+                "to": "panel"
+              }
+            }
           ],
           "dataReductionAlgorithm": {
             "window": {
@@ -72,9 +120,21 @@
         },
         "values": {
           "select": [
-            { "bind": { "to": "values" } },
-            { "bind": { "to": "comparison" } },
-            { "bind": { "to": "tooltips" } }
+            {
+              "bind": {
+                "to": "values"
+              }
+            },
+            {
+              "bind": {
+                "to": "comparison"
+              }
+            },
+            {
+              "bind": {
+                "to": "tooltips"
+              }
+            }
           ]
         }
       }
@@ -83,12 +143,805 @@
   "objects": {
     "general": {
       "displayName": "General",
+      "displayNameKey": "Obj_general",
       "properties": {
         "formatString": {
           "displayName": "Format string",
+          "displayNameKey": "Prop_general_formatString",
           "type": {
             "formatting": {
               "formatString": true
+            }
+          }
+        }
+      }
+    },
+    "style": {
+      "displayName": "Style template",
+      "displayNameKey": "Obj_style",
+      "properties": {
+        "template": {
+          "displayName": "Template",
+          "displayNameKey": "Prop_style_template",
+          "type": {
+            "enumeration": [
+              {
+                "value": "report",
+                "displayName": "Report theme",
+                "displayNameKey": "Enum_tpl_report"
+              },
+              {
+                "value": "classic",
+                "displayName": "Classic",
+                "displayNameKey": "Enum_tpl_classic"
+              },
+              {
+                "value": "boardroom",
+                "displayName": "Boardroom (Pro)",
+                "displayNameKey": "Enum_tpl_boardroom"
+              },
+              {
+                "value": "ledger",
+                "displayName": "Ledger (Pro)",
+                "displayNameKey": "Enum_tpl_ledger"
+              },
+              {
+                "value": "editorial",
+                "displayName": "Editorial (Pro)",
+                "displayNameKey": "Enum_tpl_editorial"
+              },
+              {
+                "value": "signal",
+                "displayName": "Signal (Pro)",
+                "displayNameKey": "Enum_tpl_signal"
+              },
+              {
+                "value": "aurora",
+                "displayName": "Aurora (Pro)",
+                "displayNameKey": "Enum_tpl_aurora"
+              },
+              {
+                "value": "terrace",
+                "displayName": "Terrace (Pro)",
+                "displayNameKey": "Enum_tpl_terrace"
+              }
+            ]
+          }
+        },
+        "guide": {
+          "displayName": "Setup guide",
+          "displayNameKey": "Prop_style_guide",
+          "type": {
+            "bool": true
+          }
+        }
+      }
+    },
+    "chart": {
+      "displayName": "Chart",
+      "displayNameKey": "Obj_chart",
+      "properties": {
+        "layout": {
+          "displayName": "Layout",
+          "displayNameKey": "Prop_chart_layout",
+          "type": {
+            "enumeration": [
+              {
+                "value": "stacked",
+                "displayName": "Stacked",
+                "displayNameKey": "Enum_ly_stacked"
+              },
+              {
+                "value": "percent",
+                "displayName": "100% stacked",
+                "displayNameKey": "Enum_ly_percent"
+              },
+              {
+                "value": "clustered",
+                "displayName": "Clustered",
+                "displayNameKey": "Enum_ly_clustered"
+              }
+            ]
+          }
+        },
+        "orientation": {
+          "displayName": "Orientation",
+          "displayNameKey": "Prop_chart_orientation",
+          "type": {
+            "enumeration": [
+              {
+                "value": "auto",
+                "displayName": "Auto (dates: columns, text: bars)",
+                "displayNameKey": "Enum_or_auto"
+              },
+              {
+                "value": "columns",
+                "displayName": "Columns",
+                "displayNameKey": "Enum_or_columns"
+              },
+              {
+                "value": "bars",
+                "displayName": "Bars",
+                "displayNameKey": "Enum_or_bars"
+              }
+            ]
+          }
+        },
+        "gap": {
+          "displayName": "Gap between groups %",
+          "displayNameKey": "Prop_chart_gap",
+          "type": {
+            "numeric": true
+          }
+        },
+        "stackOrder": {
+          "displayName": "Stack order",
+          "displayNameKey": "Prop_chart_stackOrder",
+          "type": {
+            "enumeration": [
+              {
+                "value": "total",
+                "displayName": "By total (largest at the base)",
+                "displayNameKey": "Enum_so_total"
+              },
+              {
+                "value": "model",
+                "displayName": "Model order",
+                "displayNameKey": "Enum_so_model"
+              },
+              {
+                "value": "name",
+                "displayName": "By name",
+                "displayNameKey": "Enum_so_name"
+              }
+            ]
+          }
+        },
+        "categoryOrder": {
+          "displayName": "Category order",
+          "displayNameKey": "Prop_chart_categoryOrder",
+          "type": {
+            "enumeration": [
+              {
+                "value": "axis",
+                "displayName": "Axis order",
+                "displayNameKey": "Enum_co_axis"
+              },
+              {
+                "value": "total",
+                "displayName": "By total",
+                "displayNameKey": "Enum_co_total"
+              },
+              {
+                "value": "name",
+                "displayName": "By name",
+                "displayNameKey": "Enum_co_name"
+              }
+            ]
+          }
+        },
+        "totalShows": {
+          "displayName": "Total shows",
+          "displayNameKey": "Prop_chart_totalShows",
+          "type": {
+            "enumeration": [
+              {
+                "value": "net",
+                "displayName": "Net",
+                "displayNameKey": "Enum_ts_net"
+              },
+              {
+                "value": "posneg",
+                "displayName": "Positive and negative",
+                "displayNameKey": "Enum_ts_posneg"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "series": {
+      "displayName": "Series",
+      "displayNameKey": "Obj_series",
+      "properties": {
+        "fill": {
+          "displayName": "Color",
+          "displayNameKey": "Prop_series_fill",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "maxSeries": {
+          "displayName": "Show at most (0 = automatic: 8, Clustered 6)",
+          "displayNameKey": "Prop_series_maxSeries",
+          "type": {
+            "numeric": true
+          }
+        },
+        "groupBelow": {
+          "displayName": "Group below %",
+          "displayNameKey": "Prop_series_groupBelow",
+          "type": {
+            "numeric": true
+          }
+        },
+        "othersLabel": {
+          "displayName": "Others label",
+          "displayNameKey": "Prop_series_othersLabel",
+          "type": {
+            "text": true
+          }
+        },
+        "othersColor": {
+          "displayName": "Others color",
+          "displayNameKey": "Prop_series_othersColor",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "borderColor": {
+          "displayName": "Segment border color",
+          "displayNameKey": "Prop_series_borderColor",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "borderWidth": {
+          "displayName": "Segment border width",
+          "displayNameKey": "Prop_series_borderWidth",
+          "type": {
+            "numeric": true
+          }
+        }
+      }
+    },
+    "labels": {
+      "displayName": "Data labels",
+      "displayNameKey": "Obj_labels",
+      "properties": {
+        "show": {
+          "displayName": "Show",
+          "displayNameKey": "Prop_labels_show",
+          "type": {
+            "bool": true
+          }
+        },
+        "content": {
+          "displayName": "Content",
+          "displayNameKey": "Prop_labels_content",
+          "type": {
+            "enumeration": [
+              {
+                "value": "auto",
+                "displayName": "Auto (Stacked: value, 100%: %)",
+                "displayNameKey": "Enum_lc_auto"
+              },
+              {
+                "value": "value",
+                "displayName": "Value",
+                "displayNameKey": "Enum_lc_value"
+              },
+              {
+                "value": "percent",
+                "displayName": "% of column",
+                "displayNameKey": "Enum_lc_percent"
+              },
+              {
+                "value": "both",
+                "displayName": "Value and %",
+                "displayNameKey": "Enum_lc_both"
+              }
+            ]
+          }
+        },
+        "fontFamily": {
+          "displayName": "Font",
+          "displayNameKey": "Prop_labels_fontFamily",
+          "type": {
+            "formatting": {
+              "fontFamily": true
+            }
+          }
+        },
+        "fontSize": {
+          "displayName": "Text size",
+          "displayNameKey": "Prop_labels_fontSize",
+          "type": {
+            "formatting": {
+              "fontSize": true
+            }
+          }
+        },
+        "bold": {
+          "displayName": "Bold",
+          "displayNameKey": "Prop_labels_bold",
+          "type": {
+            "bool": true
+          }
+        },
+        "color": {
+          "displayName": "Text color (empty = automatic)",
+          "displayNameKey": "Prop_labels_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "units": {
+          "displayName": "Display units",
+          "displayNameKey": "Prop_labels_units",
+          "type": {
+            "enumeration": [
+              {
+                "value": "auto",
+                "displayName": "Auto",
+                "displayNameKey": "Enum_un_auto"
+              },
+              {
+                "value": "none",
+                "displayName": "None",
+                "displayNameKey": "Enum_un_none"
+              },
+              {
+                "value": "thousands",
+                "displayName": "Thousands",
+                "displayNameKey": "Enum_un_thousands"
+              },
+              {
+                "value": "millions",
+                "displayName": "Millions",
+                "displayNameKey": "Enum_un_millions"
+              },
+              {
+                "value": "billions",
+                "displayName": "Billions",
+                "displayNameKey": "Enum_un_billions"
+              }
+            ]
+          }
+        },
+        "pctDecimals": {
+          "displayName": "Decimals of the %",
+          "displayNameKey": "Prop_labels_pctDecimals",
+          "type": {
+            "numeric": true
+          }
+        },
+        "hideBelow": {
+          "displayName": "Hide below % of the column",
+          "displayNameKey": "Prop_labels_hideBelow",
+          "type": {
+            "numeric": true
+          }
+        }
+      }
+    },
+    "totals": {
+      "displayName": "Totals",
+      "displayNameKey": "Obj_totals",
+      "properties": {
+        "show": {
+          "displayName": "Show",
+          "displayNameKey": "Prop_totals_show",
+          "type": {
+            "bool": true
+          }
+        },
+        "fontFamily": {
+          "displayName": "Font",
+          "displayNameKey": "Prop_totals_fontFamily",
+          "type": {
+            "formatting": {
+              "fontFamily": true
+            }
+          }
+        },
+        "fontSize": {
+          "displayName": "Text size",
+          "displayNameKey": "Prop_totals_fontSize",
+          "type": {
+            "formatting": {
+              "fontSize": true
+            }
+          }
+        },
+        "bold": {
+          "displayName": "Bold",
+          "displayNameKey": "Prop_totals_bold",
+          "type": {
+            "bool": true
+          }
+        },
+        "color": {
+          "displayName": "Text color (empty = automatic)",
+          "displayNameKey": "Prop_totals_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "clustered": {
+          "displayName": "Group total in Clustered",
+          "displayNameKey": "Prop_totals_clustered",
+          "type": {
+            "bool": true
+          }
+        }
+      }
+    },
+    "valueAxis": {
+      "displayName": "Value axis",
+      "displayNameKey": "Obj_valueAxis",
+      "properties": {
+        "show": {
+          "displayName": "Show",
+          "displayNameKey": "Prop_valueAxis_show",
+          "type": {
+            "bool": true
+          }
+        },
+        "fontFamily": {
+          "displayName": "Font",
+          "displayNameKey": "Prop_valueAxis_fontFamily",
+          "type": {
+            "formatting": {
+              "fontFamily": true
+            }
+          }
+        },
+        "fontSize": {
+          "displayName": "Text size",
+          "displayNameKey": "Prop_valueAxis_fontSize",
+          "type": {
+            "formatting": {
+              "fontSize": true
+            }
+          }
+        },
+        "color": {
+          "displayName": "Text color",
+          "displayNameKey": "Prop_valueAxis_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "gridlines": {
+          "displayName": "Gridlines",
+          "displayNameKey": "Prop_valueAxis_gridlines",
+          "type": {
+            "bool": true
+          }
+        },
+        "showTitle": {
+          "displayName": "Axis title",
+          "displayNameKey": "Prop_valueAxis_showTitle",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleText": {
+          "displayName": "Title text (empty = automatic)",
+          "displayNameKey": "Prop_valueAxis_titleText",
+          "type": {
+            "text": true
+          }
+        }
+      }
+    },
+    "categoryAxis": {
+      "displayName": "Category axis",
+      "displayNameKey": "Obj_categoryAxis",
+      "properties": {
+        "show": {
+          "displayName": "Show",
+          "displayNameKey": "Prop_categoryAxis_show",
+          "type": {
+            "bool": true
+          }
+        },
+        "fontFamily": {
+          "displayName": "Font",
+          "displayNameKey": "Prop_categoryAxis_fontFamily",
+          "type": {
+            "formatting": {
+              "fontFamily": true
+            }
+          }
+        },
+        "fontSize": {
+          "displayName": "Text size",
+          "displayNameKey": "Prop_categoryAxis_fontSize",
+          "type": {
+            "formatting": {
+              "fontSize": true
+            }
+          }
+        },
+        "color": {
+          "displayName": "Text color",
+          "displayNameKey": "Prop_categoryAxis_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "showTitle": {
+          "displayName": "Axis title",
+          "displayNameKey": "Prop_categoryAxis_showTitle",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleText": {
+          "displayName": "Title text (empty = automatic)",
+          "displayNameKey": "Prop_categoryAxis_titleText",
+          "type": {
+            "text": true
+          }
+        }
+      }
+    },
+    "legend": {
+      "displayName": "Legend",
+      "displayNameKey": "Obj_legend",
+      "properties": {
+        "show": {
+          "displayName": "Show",
+          "displayNameKey": "Prop_legend_show",
+          "type": {
+            "bool": true
+          }
+        },
+        "position": {
+          "displayName": "Position",
+          "displayNameKey": "Prop_legend_position",
+          "type": {
+            "enumeration": [
+              {
+                "value": "top",
+                "displayName": "Top",
+                "displayNameKey": "Enum_lg_top"
+              },
+              {
+                "value": "bottom",
+                "displayName": "Bottom",
+                "displayNameKey": "Enum_lg_bottom"
+              },
+              {
+                "value": "right",
+                "displayName": "Right",
+                "displayNameKey": "Enum_lg_right"
+              }
+            ]
+          }
+        },
+        "fontFamily": {
+          "displayName": "Font",
+          "displayNameKey": "Prop_legend_fontFamily",
+          "type": {
+            "formatting": {
+              "fontFamily": true
+            }
+          }
+        },
+        "fontSize": {
+          "displayName": "Text size",
+          "displayNameKey": "Prop_legend_fontSize",
+          "type": {
+            "formatting": {
+              "fontSize": true
+            }
+          }
+        },
+        "color": {
+          "displayName": "Text color",
+          "displayNameKey": "Prop_legend_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "smallMultiples": {
+      "displayName": "Small multiples",
+      "displayNameKey": "Obj_smallMultiples",
+      "properties": {
+        "columns": {
+          "displayName": "Columns (0 = automatic)",
+          "displayNameKey": "Prop_smallMultiples_columns",
+          "type": {
+            "numeric": true
+          }
+        },
+        "gap": {
+          "displayName": "Space between panels",
+          "displayNameKey": "Prop_smallMultiples_gap",
+          "type": {
+            "numeric": true
+          }
+        },
+        "titleSize": {
+          "displayName": "Title size",
+          "displayNameKey": "Prop_smallMultiples_titleSize",
+          "type": {
+            "formatting": {
+              "fontSize": true
+            }
+          }
+        },
+        "titleColor": {
+          "displayName": "Title color",
+          "displayNameKey": "Prop_smallMultiples_titleColor",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "titleBold": {
+          "displayName": "Bold title",
+          "displayNameKey": "Prop_smallMultiples_titleBold",
+          "type": {
+            "bool": true
+          }
+        },
+        "titleAlign": {
+          "displayName": "Title alignment",
+          "displayNameKey": "Prop_smallMultiples_titleAlign",
+          "type": {
+            "enumeration": [
+              {
+                "value": "left",
+                "displayName": "Left",
+                "displayNameKey": "Enum_al_left"
+              },
+              {
+                "value": "center",
+                "displayName": "Center",
+                "displayNameKey": "Enum_al_center"
+              }
+            ]
+          }
+        },
+        "background": {
+          "displayName": "Panel background",
+          "displayNameKey": "Prop_smallMultiples_background",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "border": {
+          "displayName": "Panel border",
+          "displayNameKey": "Prop_smallMultiples_border",
+          "type": {
+            "bool": true
+          }
+        },
+        "borderColor": {
+          "displayName": "Panel border color",
+          "displayNameKey": "Prop_smallMultiples_borderColor",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "accessibility": {
+      "displayName": "Accessibility",
+      "displayNameKey": "Obj_accessibility",
+      "properties": {
+        "highContrast": {
+          "displayName": "High contrast",
+          "displayNameKey": "Prop_accessibility_highContrast",
+          "type": {
+            "enumeration": [
+              {
+                "value": "auto",
+                "displayName": "Automatic (Windows setting)",
+                "displayNameKey": "Enum_hc_auto"
+              },
+              {
+                "value": "on",
+                "displayName": "On",
+                "displayNameKey": "Enum_hc_on"
+              }
+            ]
+          }
+        },
+        "patterns": {
+          "displayName": "Pattern on Others",
+          "displayNameKey": "Prop_accessibility_patterns",
+          "type": {
+            "bool": true
+          }
+        },
+        "dataPatterns": {
+          "displayName": "Patterns on series (tell them apart without color)",
+          "displayNameKey": "Prop_accessibility_dataPatterns",
+          "type": {
+            "bool": true
+          }
+        },
+        "focusColor": {
+          "displayName": "Keyboard focus color",
+          "displayNameKey": "Prop_accessibility_focusColor",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "focusWidth": {
+          "displayName": "Keyboard focus width",
+          "displayNameKey": "Prop_accessibility_focusWidth",
+          "type": {
+            "numeric": true
+          }
+        },
+        "minTextSize": {
+          "displayName": "Minimum text size",
+          "displayNameKey": "Prop_accessibility_minTextSize",
+          "type": {
+            "formatting": {
+              "fontSize": true
+            }
+          }
+        }
+      }
+    },
+    "background": {
+      "displayName": "Background",
+      "displayNameKey": "Obj_background",
+      "properties": {
+        "color": {
+          "displayName": "Color",
+          "displayNameKey": "Prop_background_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
             }
           }
         }
@@ -113,8 +966,11 @@
     "default": {}
   },
   "supportsHighlight": true,
+  "supportsLandingPage": true,
   "supportsEmptyDataView": true,
   "supportsKeyboardFocus": true,
   "supportsMultiVisualSelection": true,
-  "privileges": []
+  "privileges": [],
+  "supportsOnObjectFormatting": true,
+  "enablePointerEventsFormatMode": true
 }

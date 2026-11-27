@@ -3,131 +3,133 @@
 
 Las demás lenguas salen de tools/i18n.py (mismas claves). Ejecutar desde la raíz del repo:
     python tools/gen_capabilities.py && python tools/extract_ui.py && python tools/i18n.py
+
+Stacked Column & Bar Chart by TCViz. Pozos validados en Desktop el 27-11-2026 (utillaje/notas/stacked-column-prueba-mapeo.md):
+Axis, Legend y Small multiples como TRES categorías (la Legend no agrupa values), Values / Compare with / Tooltips como
+medidas, window 30000 con fetchMoreData. Dos condiciones: sin Legend hasta 10 medidas (una serie por medida); con Legend,
+una sola medida.
+
+Los nombres internos de objetos y propiedades NO se renombran nunca después de publicar (rompería los informes guardados):
+solo el nombre visible, el orden y opciones nuevas.
 """
 import io, json, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ROLES = [
-    ("category", "Columns (segments)", "Grouping", "The segments of the market: channel, region, category. Each column is as wide as its share of the total."),
-    ("series", "Series (stack)", "Grouping", "Who shares each segment: company, brand, competitor. Free names 3 and sums the rest in Others; Pro up to 12."),
-    ("value", "Value", "Measure", "Sales, volume or units. One measure."),
-    ("comparison", "Comparison value (Pro)", "Measure", "The same measure for another period, for the change in share in percentage points."),
+    ("category", "Axis", "Grouping", "The columns (or bars): month, region, product."),
+    ("series", "Legend", "Grouping", "What each column is made of: channel, brand, segment. One series per value."),
     ("panel", "Small multiples (Pro)", "Grouping", "One chart per value, on a shared scale."),
+    ("values", "Values", "Measure", "One measure with a Legend, or several measures without a Legend (one series per measure)."),
+    ("comparison", "Compare with (Pro)", "Measure", "The same measure for another period, for the change in mix."),
     ("tooltips", "Tooltips", "Measure", "Extra values in the tooltip, up to 10."),
 ]
 
 def E(*items):
     return [{"value": v, "displayName": n, "displayNameKey": k} for v, k, n in items]
 
-# Estilos: Report theme + los seis de la colección (los mismos que Treemap y Line Chart). Gratis en este visual: sin
-# "(Pro)". Los nombres de estilo son nombres propios y no se traducen. Las plantillas antiguas (classic, minimal,
-# contrast, compact, ibcs) ya no se ofrecen: visual.ts las mapea al leer (LEGACY_TEMPLATES).
-TEMPLATES = E(("clean", "Enum_tpl_clean", "Report theme"),
-              *[(k, "Enum_tpl_" + k, k.capitalize()) for k in ("boardroom", "ledger", "editorial", "signal", "aurora", "terrace")])
+# Report theme y Classic son gratis; los seis de la colección son Pro (vista previa con marca de agua al editar).
+TEMPLATES = E(("report", "Enum_tpl_report", "Report theme"), ("classic", "Enum_tpl_classic", "Classic"),
+              *[(k, "Enum_tpl_" + k, k.capitalize() + " (Pro)") for k in ("boardroom", "ledger", "editorial", "signal", "aurora", "terrace")])
 
-# (objeto, nombre, [(prop, nombre, tipo)])  tipo: bool | num | text | color | colorfx | enum:[...]
+UNITS = E(("auto", "Enum_un_auto", "Auto"), ("none", "Enum_un_none", "None"), ("thousands", "Enum_un_thousands", "Thousands"),
+          ("millions", "Enum_un_millions", "Millions"), ("billions", "Enum_un_billions", "Billions"))
+
+# (objeto, nombre, [(prop, nombre, tipo)])  tipo: bool | num | text | color | colorfx | font | size | fmt | enum:[...]
+# Orden de las tarjetas = estándar de la cartera: Style template, Chart, lo propio, ejes, Legend, Small multiples,
+# Accessibility, Background.
 OBJECTS = [
     ("general", "General", [
-        # F11: el formato dinámico de la medida llega por fila en values[c].objects[i].general.formatString
+        # Formato dinámico de la medida: llega por fila en values[c].objects[i].general.formatString
         ("formatString", "Format string", "fmt"),
     ]),
     ("style", "Style template", [
         ("template", "Template", TEMPLATES),
         ("guide", "Setup guide", "bool"),
     ]),
-    ("layout", "Layout", [
-        ("orientation", "Orientation", E(("vertical", "Enum_or_vertical", "Columns (vertical)"), ("horizontal", "Enum_or_horizontal", "Bars (horizontal) (Pro)"))),
-        ("mode", "Values", E(("percent", "Enum_md_percent", "100% (share)"), ("absolute", "Enum_md_absolute", "Absolute (bar Mekko) (Pro)"))),
-        ("gap", "Space between columns", "num"),
-        ("sortColumns", "Order columns by", E(("data", "Enum_sc_data", "Data order"), ("size", "Enum_sc_size", "Size"),
-                                             ("focus", "Enum_sc_focus", "Share of the focus series (Pro)"))),
-        ("sortSeries", "Order series by", E(("size", "Enum_ss_size", "Size"), ("data", "Enum_ss_data", "Data order"))),
+    ("chart", "Chart", [
+        ("layout", "Layout", E(("stacked", "Enum_ly_stacked", "Stacked"), ("percent", "Enum_ly_percent", "100% stacked"),
+                               ("clustered", "Enum_ly_clustered", "Clustered"))),
+        ("orientation", "Orientation", E(("auto", "Enum_or_auto", "Auto (dates: columns, text: bars)"), ("columns", "Enum_or_columns", "Columns"),
+                                         ("bars", "Enum_or_bars", "Bars"))),
+        ("gap", "Gap between groups %", "num"),
+        ("stackOrder", "Stack order", E(("total", "Enum_so_total", "By total (largest at the base)"), ("model", "Enum_so_model", "Model order"),
+                                        ("name", "Enum_so_name", "By name"))),
+        ("categoryOrder", "Category order", E(("axis", "Enum_co_axis", "Axis order"), ("total", "Enum_co_total", "By total"),
+                                              ("name", "Enum_co_name", "By name"))),
+        ("totalShows", "Total shows", E(("net", "Enum_ts_net", "Net"), ("posneg", "Enum_ts_posneg", "Positive and negative"))),
     ]),
     ("series", "Series", [
-        ("named", "Named series (Free 3, Pro 12)", "num"),
+        ("fill", "Color", "colorfx"),
+        ("maxSeries", "Show at most (0 = automatic: 8, Clustered 6)", "num"),
+        ("groupBelow", "Group below %", "num"),
         ("othersLabel", "Others label", "text"),
         ("othersColor", "Others color", "color"),
-        ("fill", "Color", "colorfx"),
-        # F04: botón fx (ConstantOrRule) en el panel; la regla llega por fila en objects[i].series.cellColor
-        ("cellColor", "Cell color (fx)", "colorfx"),
-        ("opacity", "Opacity %", "num"),
-        ("borderColor", "Cell border color", "color"),
-        ("borderWidth", "Cell border width", "num"),
+        ("borderColor", "Segment border color", "color"),
+        ("borderWidth", "Segment border width", "num"),
     ]),
-    ("labels", "Cell labels", [
+    ("labels", "Data labels", [
         ("show", "Show", "bool"),
-        ("content", "Show", E(("share", "Enum_lc_share", "Share of the column"), ("total", "Enum_lc_total", "% of the total (Pro)"), ("value", "Enum_lc_value", "Value (Pro)"), ("both", "Enum_lc_both", "Value and share (Pro)"),
-                              ("name", "Enum_lc_name", "Series name and share"))),
-        ("fontSize", "Text size", "num"),
+        ("content", "Content", E(("auto", "Enum_lc_auto", "Auto (Stacked: value, 100%: %)"), ("value", "Enum_lc_value", "Value"),
+                                 ("percent", "Enum_lc_percent", "% of column"), ("both", "Enum_lc_both", "Value and %"))),
+        ("fontFamily", "Font", "font"),
+        ("fontSize", "Text size", "size"),
+        ("bold", "Bold", "bool"),
         ("color", "Text color (empty = automatic)", "color"),
-        ("decimals", "Decimals of the share", "num"),
-        ("bold", "Bold", "bool"),
+        ("units", "Display units", UNITS),
+        ("pctDecimals", "Decimals of the %", "num"),
+        ("hideBelow", "Hide below % of the column", "num"),
     ]),
-    ("columnLabels", "Column labels", [
+    ("totals", "Totals", [
         ("show", "Show", "bool"),
-        ("fontSize", "Text size", "num"),
-        ("color", "Text color", "color"),
+        ("fontFamily", "Font", "font"),
+        ("fontSize", "Text size", "size"),
         ("bold", "Bold", "bool"),
-        # FC.CART01: título del eje de las columnas
-        ("showTitle", "Axis title", "bool"),
-        ("titleText", "Title text (empty = automatic)", "text"),
-        ("titleSize", "Title size", "num"),
-        ("titleColor", "Title color", "color"),
+        ("color", "Text color (empty = automatic)", "color"),
+        ("clustered", "Group total in Clustered", "bool"),
     ]),
-    ("totals", "Column totals", [
-        ("show", "Show the size of each column", "bool"),
-        ("percent", "Also its % of the total", "bool"),
-        ("fontSize", "Text size", "num"),
-        ("color", "Text color", "color"),
-    ]),
-    ("axis", "Share axis", [
+    ("valueAxis", "Value axis", [
         ("show", "Show", "bool"),
-        ("fontSize", "Text size", "num"),
+        ("fontFamily", "Font", "font"),
+        ("fontSize", "Text size", "size"),
         ("color", "Text color", "color"),
         ("gridlines", "Gridlines", "bool"),
-        # FC.CART01: título del eje de la cuota
         ("showTitle", "Axis title", "bool"),
         ("titleText", "Title text (empty = automatic)", "text"),
-        ("titleSize", "Title size", "num"),
-        ("titleColor", "Title color", "color"),
     ]),
-    ("focus", "Focus series", [
-        ("name", "Focus series (Pro): name of a series", "text"),
-        ("color", "Focus color", "color"),
-        ("dimOthers", "Dim the other series", "bool"),
-        ("summary", "Summary sentence", "bool"),
-        ("fontSize", "Sentence text size", "num"),
-    ]),
-    ("comparison", "Comparison", [
-        ("showChange", "Show the change in share (Pro)", "bool"),
-        ("positiveColor", "Gain color", "color"),
-        ("negativeColor", "Loss color", "color"),
-        ("sentence", "Change in the summary sentence", "bool"),
+    ("categoryAxis", "Category axis", [
+        ("show", "Show", "bool"),
+        ("fontFamily", "Font", "font"),
+        ("fontSize", "Text size", "size"),
+        ("color", "Text color", "color"),
+        ("showTitle", "Axis title", "bool"),
+        ("titleText", "Title text (empty = automatic)", "text"),
     ]),
     ("legend", "Legend", [
         ("show", "Show", "bool"),
         ("position", "Position", E(("top", "Enum_lg_top", "Top"), ("bottom", "Enum_lg_bottom", "Bottom"), ("right", "Enum_lg_right", "Right"))),
-        ("fontSize", "Text size", "num"),
+        ("fontFamily", "Font", "font"),
+        ("fontSize", "Text size", "size"),
         ("color", "Text color", "color"),
     ]),
     ("smallMultiples", "Small multiples", [
         ("columns", "Columns (0 = automatic)", "num"),
         ("gap", "Space between panels", "num"),
-        ("titleSize", "Title size", "num"),
+        ("titleSize", "Title size", "size"),
         ("titleColor", "Title color", "color"),
         ("titleBold", "Bold title", "bool"),
+        ("titleAlign", "Title alignment", E(("left", "Enum_al_left", "Left"), ("center", "Enum_al_center", "Center"))),
         ("background", "Panel background", "color"),
         ("border", "Panel border", "bool"),
         ("borderColor", "Panel border color", "color"),
     ]),
     ("accessibility", "Accessibility", [
         ("highContrast", "High contrast", E(("auto", "Enum_hc_auto", "Automatic (Windows setting)"), ("on", "Enum_hc_on", "On"))),
-        ("focusColor", "Keyboard focus color", "color"),
-        ("focusWidth", "Keyboard focus width", "num"),
-        ("minTextSize", "Minimum text size", "num"),
         ("patterns", "Pattern on Others", "bool"),
         ("dataPatterns", "Patterns on series (tell them apart without color)", "bool"),
+        ("focusColor", "Keyboard focus color", "color"),
+        ("focusWidth", "Keyboard focus width", "num"),
+        ("minTextSize", "Minimum text size", "size"),
     ]),
     ("background", "Background", [
         ("color", "Color", "color"),
@@ -140,6 +142,8 @@ def ptype(t):
     if t == "text": return {"text": True}
     if t in ("color", "colorfx"): return {"fill": {"solid": {"color": True}}}
     if t == "fmt": return {"formatting": {"formatString": True}}
+    if t == "font": return {"formatting": {"fontFamily": True}}
+    if t == "size": return {"formatting": {"fontSize": True}}
     return {"enumeration": t}
 
 def main():
@@ -164,16 +168,22 @@ def main():
     caps = {
         "dataRoles": roles,
         "dataViewMappings": [{
-            "conditions": [{"category": {"max": 1}, "series": {"max": 1}, "value": {"max": 1}, "comparison": {"max": 1},
-                            "panel": {"max": 1}, "tooltips": {"max": 10}}],
+            "conditions": [
+                # Sin Legend: hasta 10 medidas, una serie por medida.
+                {"category": {"max": 1}, "series": {"max": 0}, "panel": {"max": 1}, "values": {"max": 10},
+                 "comparison": {"max": 1}, "tooltips": {"max": 10}},
+                # Con Legend: una medida (Desktop rechaza la segunda; validado el 27-11).
+                {"category": {"max": 1}, "series": {"max": 1}, "panel": {"max": 1}, "values": {"max": 1},
+                 "comparison": {"max": 1}, "tooltips": {"max": 10}},
+            ],
             "categorical": {
                 "categories": {
-                    # una fila por columna × serie × panel: cada celda lleva su propia identidad
+                    # una fila por columna × serie × panel: cada segmento lleva sus propias identidades
                     "select": [{"bind": {"to": "category"}}, {"bind": {"to": "series"}}, {"bind": {"to": "panel"}}],
                     "dataReductionAlgorithm": {"window": {"count": 30000}},
                 },
                 "values": {
-                    "select": [{"bind": {"to": "value"}}, {"bind": {"to": "comparison"}}, {"bind": {"to": "tooltips"}}],
+                    "select": [{"bind": {"to": "values"}}, {"bind": {"to": "comparison"}}, {"bind": {"to": "tooltips"}}],
                 },
             },
         }],

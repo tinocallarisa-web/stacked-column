@@ -1,368 +1,2165 @@
-/*
- * Stacked Column & Bar Chart by TCViz — ESQUELETO DE DIAGNÓSTICO DEL MAPEO DE DATOS (no es el visual real).
- * Adaptado del diagnóstico del Donut (DonutChart 34389ee), que a su vez venía del de Line Chart.
- *
- * Mapeo: categories [category (Axis), series (Legend), panel (Small multiples)] con window 30000, como Marimekko;
- * values [values (1 con Legend, hasta 10 sin Legend), comparison, tooltips]. La Legend es una CATEGORÍA, no un
- * values.group: así no se aplica el Top 60 de series del modo agrupado y "Otros" puede llevar el resto real.
- *
- * En cada update pinta en el propio visual (y en console.log): categorías con rol, tipo, queryName y jerarquía;
- * filas; medidas con rol y formato, contadas por categorical.values directo y por values.grouped() (tras un Append,
- * grouped() se queda con el primer segmento: memoria fetchmore-grouped); paneles; series distintas por Legend o,
- * sin Legend, una serie por medida; highlights; metadata.segment en rojo y rondas de fetchMoreData; negativos por
- * medida; totales por columna (neto, positivo, negativo) y por panel; compare con 0/∅ en series con valor.
- *
- * Sin licencia todavía. Cuando llegue el visual real:
- *   // const PLAN_IDS = ["stacked-column-pro"];   // ver LECCIONES-2026-09-14.md
- */
 "use strict";
+
+/*
+ * Stacked Column & Bar Chart by TCViz — hito 1 (Free completo + andamiaje Pro).
+ * Especificación: C:\tcviz\utillaje\notas\stacked-column-SPEC.md. Base: fork de Marimekko 1.0.1.
+ *
+ * Piezas: src/model.ts (cells[panel][col][serie] con «Otros» global), src/layout.ts (layout(mode) → rectángulos),
+ * src/comun/* (tipografía, marca de agua y paleta comunes: no se editan aquí).
+ *
+ * Reglas de certificación que este fichero respeta (memorias de la cartera):
+ *  - Un renderingStarted y un renderingFinished/Failed por update(). Los repintados internos (licencia, selección,
+ *    teclado) llaman a draw()/paint(), NUNCA a this.update().
+ *  - Selección con TODAS las identidades de cada marca, con tope MAX_IDS; por encima, selección solo dentro del visual.
+ *  - Sin persistProperties en el callback de selección; sin general.filter; allowInteractions de hostCapabilities.
+ *  - Medidas leídas de categorical.values[i], nunca grouped().
+ */
 
 import powerbi from "powerbi-visuals-api";
 import "./../style/visual.less";
+import {
+    HtmlSubSelectableClass, HtmlSubSelectionHelper, SubSelectableDisplayNameAttribute,
+    SubSelectableObjectNameAttribute, SubSelectableTypeAttribute,
+} from "powerbi-visuals-utils-onobjectutils";
+import { STRINGS } from "./strings";
+import { LANDING_ICON } from "./landingIcon";
+import { createProWatermark, renderProWatermark } from "./comun/watermark";
+import { styleSeriesColor } from "./comun/paleta";
+import { FONT_STACK, fontStack, ptToPx, TEXT_DEFAULTS, formatterFor, formatPercent } from "./comun/tipografia";
+import { buildModel, panelColumns, Model, MCell, MSeries, MeasureIn, OTHERS } from "./model";
+import { Mode, LCol, ColGeom, Seg, Rect, dataExtent, niceScale, layout, highlightRect, valueToPx } from "./layout";
 
 import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructorOptions;
 import VisualUpdateOptions = powerbi.extensibility.visual.VisualUpdateOptions;
 import IVisual = powerbi.extensibility.visual.IVisual;
 import IVisualHost = powerbi.extensibility.visual.IVisualHost;
-import IVisualEventService = powerbi.extensibility.IVisualEventService;
+import ISelectionId = powerbi.visuals.ISelectionId;
+import ISelectionManager = powerbi.extensibility.ISelectionManager;
 import DataView = powerbi.DataView;
-import DataViewCategoryColumn = powerbi.DataViewCategoryColumn;
 import DataViewValueColumn = powerbi.DataViewValueColumn;
-import DataViewMetadataColumn = powerbi.DataViewMetadataColumn;
-import PrimitiveValue = powerbi.PrimitiveValue;
+import DataViewCategoryColumn = powerbi.DataViewCategoryColumn;
 
 // build-test.js la rellena con "test AAAA-MM-DD HH:MM v1.0.0.N"; en producción va vacía y no se pinta.
 const TEST_STAMP = ""; // TEST_STAMP_MARKER
-const MAX_ROWS = 5;
-const MAX_LIST = 12;
-const MAX_FETCH_ROUNDS = 20;
 
-interface Acc { net: number; pos: number; neg: number; }
+const SVG = "http://www.w3.org/2000/svg";
+
+// ─── Licencia (igual que Marimekko) ───────────────────────────────────────────
+
+/** Plan de pago. El Service ID que llega es editor.oferta.plan; se acepta también el Plan ID solo. */
+const PLAN_IDS = ["stacked-column-pro"];
+/** Y cualquier otro plan de pago de esta oferta (tramos, anual, privados) sin sacar versión. */
+const OFFER_PREFIX = "tino_callarisa.stacked-column-tcviz.";
+const STATE_ACTIVE = 1;
+const STATE_WARNING = 2;
+/** LicenseNotificationType.General: const enum, en runtime hace falta el número. */
+const NOTIFY_GENERAL = 0;
+
+function matchesPlan(sp: string, planId: string): boolean {
+    return sp === planId || sp.endsWith("." + planId);
+}
+function isOurPaidPlan(spIdentifier: unknown): boolean {
+    const sp = String(spIdentifier ?? "");
+    if (PLAN_IDS.some(id => matchesPlan(sp, id))) return true;
+    return sp.startsWith(OFFER_PREFIX) && !/free/i.test(sp.slice(OFFER_PREFIX.length));
+}
+
+/**
+ * Tope duro de identidades por select(): Desktop convierte la lista en ORs anidados y con miles revienta su pila
+ * (RangeError en SelectRefFinder.visitOr, Donut 25-11). Por encima, la selección se ve solo dentro del visual, con aviso.
+ */
+const MAX_IDS = 1000;
+/** Vista previa Pro sin licencia: small multiples limitados a los primeros paneles. */
+const PREVIEW_PANELS = 4;
+const MAX_FETCH_ROUNDS = 20;
+/** Tramas por serie: rayas a 135°, verticales, horizontales, puntos, aspa y cuadrícula. Others: rayas a 45°. */
+const PATTERNS = 6;
+/** Ancho mínimo de banda (px) antes de recortar columnas con aviso. */
+const MIN_BAND = 2;
+
+/** Enlaces de la pantalla de inicio. Solo los que existen: un enlace a 404 es causa de rechazo. */
+const URL_GUIDE = "https://tinocallarisa-web.github.io/stacked-column/support.html";
+const URL_PRODUCT = "";
+const URL_VIDEO = "";
+
+// ─── Ajustes ──────────────────────────────────────────────────────────────────
+
+interface Settings {
+    template: string; guide: boolean;
+    layout: string; orientation: string; gap: number; stackOrder: string; categoryOrder: string; totalShows: string;
+    maxSeries: number; groupBelow: number; othersLabel: string; othersColor: string; borderColor: string; borderWidth: number;
+    labels: boolean; labelContent: string; labelFontFamily: string; labelFontSize: number; labelBold: boolean; labelColor: string;
+    labelUnits: string; labelPctDecimals: number; labelHideBelow: number;
+    totals: boolean; totalsFontFamily: string; totalsFontSize: number; totalsBold: boolean; totalsColor: string; totalsClustered: boolean;
+    valueAxis: boolean; valueAxisFontFamily: string; valueAxisFontSize: number; valueAxisColor: string; gridlines: boolean;
+    valueAxisTitle: boolean; valueAxisTitleText: string;
+    catAxis: boolean; catAxisFontFamily: string; catAxisFontSize: number; catAxisColor: string; catAxisTitle: boolean; catAxisTitleText: string;
+    legend: boolean; legendPos: string; legendFontFamily: string; legendFontSize: number; legendColor: string;
+    smCols: number; smGap: number; smTitleSize: number; smTitleColor: string; smTitleBold: boolean; smTitleAlign: string;
+    smBackground: string; smBorder: boolean; smBorderColor: string;
+    hcMode: string; patterns: boolean; dataPatterns: boolean; a11yFocusColor: string; a11yFocusWidth: number; minTextSize: number;
+    background: string;
+}
+
+/** Tamaños de letra en pt (tabla común de la colección, src/comun/tipografia.ts). El total = cifra de etiqueta. */
+const DEFAULTS: Settings = {
+    template: "report", guide: true,
+    layout: "stacked", orientation: "auto", gap: 30, stackOrder: "total", categoryOrder: "axis", totalShows: "net",
+    maxSeries: 0, groupBelow: 2, othersLabel: "", othersColor: "#B3B0AD", borderColor: "#FFFFFF", borderWidth: 1,
+    labels: true, labelContent: "auto", labelFontFamily: FONT_STACK, labelFontSize: TEXT_DEFAULTS.dataLabel, labelBold: false, labelColor: "",
+    labelUnits: "auto", labelPctDecimals: 0, labelHideBelow: 3,
+    totals: true, totalsFontFamily: FONT_STACK, totalsFontSize: TEXT_DEFAULTS.dataLabel, totalsBold: true, totalsColor: "", totalsClustered: false,
+    valueAxis: true, valueAxisFontFamily: FONT_STACK, valueAxisFontSize: TEXT_DEFAULTS.axis, valueAxisColor: "#605E5C", gridlines: true,
+    valueAxisTitle: false, valueAxisTitleText: "",
+    catAxis: true, catAxisFontFamily: FONT_STACK, catAxisFontSize: TEXT_DEFAULTS.axis, catAxisColor: "#605E5C", catAxisTitle: false, catAxisTitleText: "",
+    legend: true, legendPos: "top", legendFontFamily: FONT_STACK, legendFontSize: TEXT_DEFAULTS.legend, legendColor: "#605E5C",
+    smCols: 0, smGap: 8, smTitleSize: TEXT_DEFAULTS.smTitle, smTitleColor: "#252423", smTitleBold: true, smTitleAlign: "left",
+    smBackground: "", smBorder: false, smBorderColor: "#E1DFDD",
+    hcMode: "auto", patterns: true, dataPatterns: false, a11yFocusColor: "#1F4E80", a11yFocusWidth: 2, minTextSize: TEXT_DEFAULTS.minText,
+    background: "",
+};
+
+/** Clave de ajuste → [objeto, propiedad] de capabilities.json (tools/gen_capabilities.py). */
+const PROPS: Record<keyof Settings, [string, string]> = {
+    template: ["style", "template"], guide: ["style", "guide"],
+    layout: ["chart", "layout"], orientation: ["chart", "orientation"], gap: ["chart", "gap"], stackOrder: ["chart", "stackOrder"],
+    categoryOrder: ["chart", "categoryOrder"], totalShows: ["chart", "totalShows"],
+    maxSeries: ["series", "maxSeries"], groupBelow: ["series", "groupBelow"], othersLabel: ["series", "othersLabel"],
+    othersColor: ["series", "othersColor"], borderColor: ["series", "borderColor"], borderWidth: ["series", "borderWidth"],
+    labels: ["labels", "show"], labelContent: ["labels", "content"], labelFontFamily: ["labels", "fontFamily"], labelFontSize: ["labels", "fontSize"],
+    labelBold: ["labels", "bold"], labelColor: ["labels", "color"], labelUnits: ["labels", "units"], labelPctDecimals: ["labels", "pctDecimals"],
+    labelHideBelow: ["labels", "hideBelow"],
+    totals: ["totals", "show"], totalsFontFamily: ["totals", "fontFamily"], totalsFontSize: ["totals", "fontSize"], totalsBold: ["totals", "bold"],
+    totalsColor: ["totals", "color"], totalsClustered: ["totals", "clustered"],
+    valueAxis: ["valueAxis", "show"], valueAxisFontFamily: ["valueAxis", "fontFamily"], valueAxisFontSize: ["valueAxis", "fontSize"],
+    valueAxisColor: ["valueAxis", "color"], gridlines: ["valueAxis", "gridlines"], valueAxisTitle: ["valueAxis", "showTitle"],
+    valueAxisTitleText: ["valueAxis", "titleText"],
+    catAxis: ["categoryAxis", "show"], catAxisFontFamily: ["categoryAxis", "fontFamily"], catAxisFontSize: ["categoryAxis", "fontSize"],
+    catAxisColor: ["categoryAxis", "color"], catAxisTitle: ["categoryAxis", "showTitle"], catAxisTitleText: ["categoryAxis", "titleText"],
+    legend: ["legend", "show"], legendPos: ["legend", "position"], legendFontFamily: ["legend", "fontFamily"], legendFontSize: ["legend", "fontSize"],
+    legendColor: ["legend", "color"],
+    smCols: ["smallMultiples", "columns"], smGap: ["smallMultiples", "gap"], smTitleSize: ["smallMultiples", "titleSize"],
+    smTitleColor: ["smallMultiples", "titleColor"], smTitleBold: ["smallMultiples", "titleBold"], smTitleAlign: ["smallMultiples", "titleAlign"],
+    smBackground: ["smallMultiples", "background"], smBorder: ["smallMultiples", "border"], smBorderColor: ["smallMultiples", "borderColor"],
+    hcMode: ["accessibility", "highContrast"], patterns: ["accessibility", "patterns"], dataPatterns: ["accessibility", "dataPatterns"],
+    a11yFocusColor: ["accessibility", "focusColor"], a11yFocusWidth: ["accessibility", "focusWidth"], minTextSize: ["accessibility", "minTextSize"],
+    background: ["background", "color"],
+};
+
+/**
+ * Estilos de la colección (mismos tokens que KPI Card, Line Chart, Treemap y Marimekko): una página se lee como un solo
+ * informe. Report theme y Classic gratis; los seis, Pro con vista previa. Una plantilla solo rellena lo que el usuario
+ * no ha tocado. Alto contraste manda sobre el estilo.
+ */
+const PRO_STYLES = ["boardroom", "ledger", "editorial", "signal", "aurora", "terrace"];
+interface StyleTokens { bg: string; text: string; axis: string; grid: string; plan: string; up: string; down: string; series: string[]; font?: string; grad?: string; }
+const STYLE_TOKENS: Record<string, StyleTokens> = {
+    boardroom: { bg: "#16263D", text: "#F2F0E8", axis: "#9FB0C6", grid: "#2A3E5C", plan: "#6FCF97", up: "#6FCF97", down: "#EB8A7B", series: ["#C9A45C", "#8FB8E8", "#EB8A7B", "#6FCF97", "#C5D3E3"] },
+    ledger: { bg: "#FBF8EF", text: "#231F16", axis: "#6E6652", grid: "#D9D2BE", plan: "#946A10", up: "#2F6B3B", down: "#A32A2A", series: ["#7A1F1F", "#3A3528", "#2F6B3B", "#946A10", "#B7AD92"], font: "Georgia, serif" },
+    editorial: { bg: "#FFFFFF", text: "#111111", axis: "#5F5F5F", grid: "#E2E2E2", plan: "#111111", up: "#111111", down: "#D7263D", series: ["#D7263D", "#111111", "#5F5F5F", "#BDBDBD", "#8C1C2B"], font: "Georgia, serif" },
+    signal: { bg: "#FFFFFF", text: "#14202B", axis: "#566472", grid: "#D9DEE4", plan: "#B7791F", up: "#1F7A4D", down: "#C0392B", series: ["#1F7A4D", "#14202B", "#B7791F", "#C0392B", "#9AA5B1"] },
+    aurora: { bg: "#10395E", text: "#FFFFFF", axis: "#C5D3E3", grid: "#3A5C7E", plan: "#FFD27D", up: "#7CE7D0", down: "#FF9DB0", series: ["#7CE7D0", "#FFD27D", "#FF9DB0", "#9DB7FF", "#C5D3E3"], grad: "linear-gradient(135deg, #1B1147, #10395E 50%, #0B5A5E)" },
+    terrace: { bg: "#FBF5EC", text: "#3A2A1E", axis: "#7A6450", grid: "#E5D6C2", plan: "#5E7128", up: "#5E7128", down: "#B5372A", series: ["#B5532A", "#5E7128", "#B5782A", "#B5372A", "#C9A77E"] },
+};
+/** Paleta Classic (la de Line Chart): los colores por defecto de Power BI, fijos aunque cambie el tema. */
+const CLASSIC = ["#118DFF", "#12239E", "#E66C37", "#6B007B", "#E044A7", "#744EC2", "#D9B300", "#D64550", "#197278", "#1AAB40"];
+const TEMPLATES: Record<string, Partial<Settings>> = {
+    report: {},
+    classic: { valueAxisColor: "#605E5C", catAxisColor: "#605E5C", legendColor: "#605E5C", smTitleColor: "#252423", smBorderColor: "#E1DFDD" },
+};
+for (const k of PRO_STYLES) {
+    const t = STYLE_TOKENS[k];
+    TEMPLATES[k] = { borderColor: t.bg, othersColor: t.grid, valueAxisColor: t.axis, catAxisColor: t.axis, legendColor: t.axis,
+        smTitleColor: t.text, smBorderColor: t.grid };
+}
+
+function templateName(raw: unknown): string {
+    const v = String(raw ?? "") || DEFAULTS.template;
+    return TEMPLATES[v] ? v : DEFAULTS.template;
+}
+
+type Objects = powerbi.DataViewObjects | undefined;
+
+function readSettings(objects: Objects): Settings {
+    const tplName = templateName(objects?.["style"]?.["template"]);
+    const tpl = TEMPLATES[tplName];
+    const out: any = {};
+    for (const key of Object.keys(PROPS) as (keyof Settings)[]) {
+        const [obj, prop] = PROPS[key];
+        const raw = objects?.[obj]?.[prop];
+        if (raw !== undefined && raw !== null) {
+            out[key] = typeof raw === "object" && (raw as any).solid ? (raw as any).solid.color : raw;
+        } else {
+            out[key] = tpl[key] !== undefined ? tpl[key] : DEFAULTS[key];
+        }
+    }
+    out.template = tplName;
+    return out as Settings;
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Number.isFinite(Number(v)) ? Number(v) : lo));
+
+// ─── Color: contraste ─────────────────────────────────────────────────────────
+
+function hexToRgb(hex: string): [number, number, number] | null {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec((hex || "").trim());
+    if (!m) return null;
+    let h = m[1];
+    if (h.length === 3) h = h.split("").map(c => c + c).join("");
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function rgbToHex(r: number, g: number, b: number): string {
+    return "#" + [r, g, b].map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, "0")).join("");
+}
+function lerpColor(a: string, b: string, t: number): string {
+    const x = hexToRgb(a), y = hexToRgb(b);
+    if (!x || !y) return t < 0.5 ? a : b;
+    return rgbToHex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t);
+}
+/** Luminancia relativa WCAG. */
+function luminance(hex: string): number {
+    const c = hexToRgb(hex);
+    if (!c) return 1;
+    const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+}
+function contrastRatio(a: string, b: string): number {
+    const la = luminance(a), lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+/** Blanco o casi negro con contraste ≥ 4,5:1 sobre el fondo; si el casi negro no llega, negro puro. */
+function ink45(bg: string): string {
+    const w = contrastRatio("#FFFFFF", bg), d = contrastRatio("#252423", bg);
+    if (w >= d) return w >= 4.5 || contrastRatio("#000000", bg) <= w ? "#FFFFFF" : "#000000";
+    return d >= 4.5 ? "#252423" : "#000000";
+}
+/** El color elegido si se lee (≥ 4,5:1); si no, blanco o negro. Vacío = automático. */
+function readableInk(chosen: string, bg: string): string {
+    if (!hexToRgb(bg)) return chosen || "#252423";
+    if (chosen && hexToRgb(chosen) && contrastRatio(chosen, bg) >= 4.5) return chosen;
+    return ink45(bg);
+}
+
+// ─── Tipos de dibujo ──────────────────────────────────────────────────────────
+
+interface Series extends MSeries { color: string; selector: powerbi.data.Selector | undefined; }
+interface Cell extends MCell { ids: ISelectionId[]; tips: { name: string; value: string }[]; }
+interface ProFeature { id: string; label: string; }
+interface HC { on: boolean; fg: string; bg: string; sel: string; }
+interface Fonts { lab: number; tot: number; va: number; ca: number; leg: number; sm: number; note: number;
+    fLab: string; fTot: string; fVa: string; fCa: string; fLeg: string; }
+
+// ─── Visual ───────────────────────────────────────────────────────────────────
 
 export class Visual implements IVisual {
     private host: IVisualHost;
-    private events: IVisualEventService;
-    private root: HTMLElement;
-    private updateCount = 0;
-    private isPro = false; // ISPRO_MARKER
+    private root: HTMLDivElement;
+    private svg: SVGSVGElement;
+    private landingEl: HTMLDivElement;
+    private watermarkEl: HTMLDivElement;
+    private noteEl: HTMLDivElement;
+    private guideEl: HTMLDivElement;
+    private liveEl: HTMLDivElement;
+    private stampEl: HTMLDivElement;
+    private selectionManager: ISelectionManager;
+    private events: powerbi.extensibility.IVisualEventService;
+    private loc: powerbi.extensibility.ILocalizationManager;
+    private measureCtx: CanvasRenderingContext2D | null = null;
+    private s: Settings = DEFAULTS;
+    private model: Model | null = null;
+    private series: Series[] = [];
+    private seriesByKey = new Map<string, Series>();
+    private cells = new Map<string, Cell>();
+    private rowIds: ISelectionId[] = [];
+    /** Clave de identidad de fila → celdas (varias si cada medida es una serie). */
+    private idToCells = new Map<string, string[]>();
+    private emptyReason = "";
+    private timeAxis = false;
+    private valueFormat: string | undefined;
+    private measureName = "";
+    private axisName = "";
+    private legendName = "";
+    private lastOptions: VisualUpdateOptions | null = null;
+    private lastDv: DataView | undefined;
+    private hasData = false;
+    private restoredIds: ISelectionId[] = [];
+    /** Selección por encima de MAX_IDS: solo dentro del visual, con aviso. */
+    private localKeys: Set<string> | null = null;
+    private localRows = 0;
+    private keySeq = 0;
+    private keyboardNav = false;
+    private focusKey = "";
+    private sc = 1;
+    private curLook: StyleTokens | null = null;
+    /** Notas que salen del dibujo (columnas recortadas, negativos excluidos). */
+    private drawNotes: string[] = [];
+    public visualOnObjectFormatting: powerbi.extensibility.visual.VisualOnObjectFormatting;
+    private subSelectionHelper: HtmlSubSelectionHelper;
+    private formatMode = false;
+    private guideStep = 2;
+    private lastFetchCount = 0;
     private fetchRounds = 0;
-    private fetchLog: string[] = [];
-    private fetchFailed = false;
+    private truncatedAt = 0;
+
+    // Licencia
+    private isPro = false; // ISPRO_MARKER
+    private licenseRequested = false;
+    private licenseResolved = false;
+    private licenseEnvUnsupported = false;
+    private lastBlockedNotice = "";
+    private licenseIconShown = false;
+    private licenseIconTimer: number | null = null;
+    private destroyed = false;
 
     constructor(options: VisualConstructorOptions) {
         this.host = options.host;
         this.events = options.host.eventService;
+        this.loc = options.host.createLocalizationManager();
+        this.selectionManager = options.host.createSelectionManager();
+
         this.root = document.createElement("div");
-        this.root.className = "stacked-column-tcviz-diag";
-        this.root.style.cssText = "position:absolute;inset:0;overflow:auto;padding:6px 8px;box-sizing:border-box;" +
-            "font-size:11px;line-height:1.35;color:#252423;background:#fff;white-space:pre-wrap;" +
-            "font-family:Consolas,'Courier New',monospace;";
-        this.root.tabIndex = 0;
+        this.root.className = "tcsc";
         options.element.appendChild(this.root);
+        this.svg = document.createElementNS(SVG, "svg") as SVGSVGElement;
+        this.svg.setAttribute("role", "listbox");
+        this.svg.setAttribute("aria-multiselectable", "true");
+        this.root.appendChild(this.svg);
+        this.landingEl = document.createElement("div");
+        this.landingEl.className = "tcsc-landing";
+        this.root.appendChild(this.landingEl);
+        this.noteEl = document.createElement("div");
+        this.noteEl.className = "tcsc-note";
+        this.root.appendChild(this.noteEl);
+        this.liveEl = document.createElement("div");
+        this.liveEl.className = "tcsc-live";
+        this.liveEl.setAttribute("aria-live", "polite");
+        this.root.appendChild(this.liveEl);
+        this.stampEl = document.createElement("div");
+        this.stampEl.className = "tcsc-stamp";
+        this.root.appendChild(this.stampEl);
+        this.watermarkEl = createProWatermark(this.root);
+        this.guideEl = document.createElement("div");
+        this.guideEl.className = "tcsc-guide";
+        this.root.appendChild(this.guideEl);
+        try { this.measureCtx = document.createElement("canvas").getContext("2d"); } catch { this.measureCtx = null; }
+
+        this.subSelectionHelper = HtmlSubSelectionHelper.createHtmlSubselectionHelper({
+            hostElement: options.element,
+            subSelectionService: options.host.subSelectionService,
+            selectionIdCallback: () => undefined,
+        });
+        this.visualOnObjectFormatting = {
+            getSubSelectionStyles: (subs) => this.getSubSelectionStyles(subs),
+            getSubSelectionShortcuts: (subs) => this.getSubSelectionShortcuts(subs),
+            getSubSelectables: (filter) => this.subSelectionHelper.getAllSubSelectables(filter),
+        };
+
+        this.svg.addEventListener("click", (e) => {
+            if ((e.target as Element).closest?.("[data-pt],[data-col],[data-series]")) return;
+            if (!this.canInteract || this.formatMode) return;
+            this.localKeys = null;
+            this.restoredIds = [];
+            this.selectionManager.clear().then(() => this.paint());
+        });
+        this.svg.addEventListener("contextmenu", (e) => {
+            if ((e.target as Element).closest?.("[data-pt]")) return;
+            e.preventDefault();
+            if (!this.canInteract) return;
+            this.selectionManager.showContextMenu({} as ISelectionId, { x: e.clientX, y: e.clientY });
+        });
+        // Marcadores y selección hecha desde fuera: solo repintar. Nunca persistProperties aquí.
+        this.selectionManager.registerOnSelectCallback((ids: ISelectionId[]) => {
+            this.restoredIds = ids || [];
+            this.localKeys = null;
+            this.paint();
+        });
     }
+
+    public destroy(): void {
+        this.destroyed = true;
+        this.cancelLicenseIcon();
+    }
+
+    private get canInteract(): boolean {
+        const h: any = this.host;
+        return (h.hostCapabilities?.allowInteractions ?? h.allowInteractions) !== false;
+    }
+
+    // ── Textos ────────────────────────────────────────────────────────────────
+
+    /**
+     * Primero la tabla del bundle (src/strings.ts): Power BI Desktop solo traduce con getDisplayName las claves
+     * declaradas en capabilities.json, y los textos propios del visual no lo están.
+     */
+    private t(key: string, fallback: string): string {
+        const own = this.stringsFor()?.[key];
+        if (own) return own;
+        try { const v = this.loc.getDisplayName(key); return v && v !== key ? v : fallback; } catch { return fallback; }
+    }
+
+    private stringsFor(): Record<string, string> | undefined {
+        const loc = String(this.host?.locale || "");
+        if (!loc || /^en/i.test(loc)) return undefined;
+        if (STRINGS[loc]) return STRINGS[loc];
+        const lang = loc.split("-")[0].toLowerCase();
+        const k = Object.keys(STRINGS).sort().find(x => x.toLowerCase().startsWith(lang + "-"));
+        return k ? STRINGS[k] : undefined;
+    }
+
+    private get culture(): string { return this.host.locale; }
+
+    // ── Update ────────────────────────────────────────────────────────────────
 
     public update(options: VisualUpdateOptions): void {
         this.events.renderingStarted(options);
         try {
-            this.updateCount++;
-            this.maybeFetchMore(options);
-            const lines = this.diagnose(options);
-            this.paint(lines);
-            console.log("[StackedColumn DIAG]\n" + lines.join("\n"));
+            this.lastOptions = options;
+            const dv = options.dataViews?.[0];
+            this.lastDv = dv;
+            this.s = readSettings(dv?.metadata?.objects);
+            this.formatMode = !!(options as any).formatMode;
+            this.subSelectionHelper.setFormatMode(this.formatMode);
+            if (dv && this.streamSegments(options, dv)) {
+                // Se ha pedido el siguiente bloque: Power BI volverá a llamar a update() con todo junto.
+                this.events.renderingFinished(options);
+                return;
+            }
+            this.readData();
+            if (this.hasData) this.requestLicense();
+            this.draw();
+            this.updateOutlines(options);
             this.events.renderingFinished(options);
         } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
-            console.log("[StackedColumn DIAG] error: " + msg);
-            this.paint(["STACKED COLUMN DIAG — ERROR: " + msg]);
-            this.events.renderingFailed(options, msg);
+            this.events.renderingFailed(options, String(e));
+            console.error("[StackedColumn]", e);
         }
     }
 
-    // ---------------------------------------------------------------- diagnóstico
+    private get isDesktop(): boolean {
+        const env = Number((this.host as any)?.hostEnv);
+        return isFinite(env) && env > 0 ? (env & 4) !== 0 : false;
+    }
 
-    private diagnose(options: VisualUpdateOptions): string[] {
-        const L: string[] = [];
-        const o = options as unknown as Record<string, unknown>;
-        L.push((TEST_STAMP ? "[" + TEST_STAMP + "]  " : "[sin marca: build de producción]  ") +
-            "STACKED COLUMN & BAR CHART by TCViz — diagnóstico de mapeo · update #" + this.updateCount +
-            "  isPro=" + this.isPro);
-        L.push("type=" + options.type + "  operationKind=" + this.opKind(o.operationKind) +
-            "  viewport=" + Math.round(options.viewport.width) + "x" + Math.round(options.viewport.height) +
-            "  isLandingPage=" + String(o.isLandingPage));
-
-        const dv: DataView | undefined = options.dataViews && options.dataViews[0];
-        if (!dv) {
-            L.push("", "Sin dataView: añade un campo a Axis y una medida a Values.");
-            return L;
+    /** Filas por bloques (window 30000): pide el siguiente mientras Power BI diga que hay más (metadata.segment). */
+    private streamSegments(options: VisualUpdateOptions, dv: DataView): boolean {
+        const op = (options as any).operationKind;
+        if (op !== 1 && op !== 2) { this.lastFetchCount = 0; this.fetchRounds = 0; }
+        this.truncatedAt = 0;
+        if (!(dv.metadata as any)?.segment) return false;
+        const loaded = dv.categorical?.categories?.[0]?.values?.length ?? 0;
+        if (loaded > this.lastFetchCount && this.fetchRounds < MAX_FETCH_ROUNDS) {
+            this.lastFetchCount = loaded;
+            this.fetchRounds++;
+            if (this.host.fetchMoreData(true)) return true;
         }
-        const md = dv.metadata || ({} as powerbi.DataViewMetadata);
-        const seg = (md as unknown as Record<string, unknown>).segment;
-        L.push("metadata.segment=" + (seg === undefined ? "(no llega: datos completos)" : "LLEGA → hay más filas " + this.json(seg)) +
-            "  metadata.columns=" + (md.columns ? md.columns.length : 0));
-        L.push("fetchMoreData: rondas=" + this.fetchRounds + (this.fetchLog.length ? "  " + this.fetchLog.slice(-5).join(" · ") : "") +
-            (this.fetchFailed ? "  RECHAZADO" : ""));
-        const extraMd = Object.keys(md).filter(k => k !== "columns" && k !== "objects" && k !== "segment");
-        if (extraMd.length) L.push("otras claves de metadata: " + extraMd.join(", "));
+        this.truncatedAt = loaded;
+        return false;
+    }
 
-        const cat = dv.categorical;
-        if (!cat) {
-            L.push("", "No llega dataView.categorical.");
-            return L;
+    // ── Pro: qué se pide y qué se dibuja ──────────────────────────────────────
+
+    private isEditing(): boolean {
+        const vm = (this.lastOptions as any)?.viewMode;
+        return typeof vm === "number" && vm !== 0;
+    }
+
+    /** Vista previa: sin licencia, editando y con la licencia ya leída. En lectura, siempre el resultado gratuito. */
+    private isPreview(): boolean {
+        return !this.isPro && this.isEditing() && this.licenseResolved && !this.licenseEnvUnsupported;
+    }
+
+    private get proActive(): boolean { return this.isPro || this.isPreview(); }
+
+    private roleBound(role: string): boolean {
+        return !!this.lastDv?.metadata?.columns?.some(c => c.roles?.[role]);
+    }
+
+    /**
+     * Funciones de pago que el informe está pidiendo (hito 1: andamiaje; Compare with, small multiples completos y
+     * Baseline series llegan en el hito 2). El gráfico de los tres modos, «Otros», totales y etiquetas son gratis.
+     */
+    private attemptedPro(): ProFeature[] {
+        const out: ProFeature[] = [];
+        const add = (on: boolean, id: string, key: string, fb: string) => { if (on) out.push({ id, label: this.t(key, fb) }); };
+        add(this.roleBound("panel"), "panel", "Feat_panel", "small multiples");
+        add(this.roleBound("comparison"), "comparison", "Feat_comparison", "change in mix");
+        add(PRO_STYLES.indexOf(this.s.template) >= 0, "style", "Feat_style", "style templates");
+        return out;
+    }
+
+    /** Ajustes que se dibujan: sin Pro activo, cada función de pago vuelve a su valor gratuito. */
+    private effective(): Settings {
+        if (this.proActive) return this.s;
+        const s = { ...this.s };
+        if (PRO_STYLES.indexOf(s.template) >= 0) {
+            // El estilo Pro no se aplica: los colores que puso la plantilla vuelven a los de Report theme.
+            const raw = readSettings({ ...(this.lastDv?.metadata?.objects || {}), style: { ...(this.lastDv?.metadata?.objects?.["style"] || {}), template: "report" } });
+            return { ...raw, template: "report" };
         }
+        return s;
+    }
 
-        // ---- Categorías
-        const cats: DataViewCategoryColumn[] = cat.categories || [];
-        L.push("", "CATEGORÍAS: " + cats.length);
-        cats.forEach((c, i) => {
-            const s = c.source;
-            L.push("  [" + i + "] \"" + s.displayName + "\" rol=" + this.roles(s) + " filas=" + (c.values ? c.values.length : 0) +
-                " tipo=" + this.typeOf(s));
-            L.push("      queryName=" + (s.queryName || "-") + "  jerarquía=" + this.hierarchyInfo(s));
-            if (c.values && c.values.length) {
-                L.push("      primero=" + this.fmt(c.values[0]) + "  último=" + this.fmt(c.values[c.values.length - 1]) +
-                    "  distintos=" + new Set(c.values.map(v => this.key(v))).size +
-                    "  nulos=" + c.values.filter(v => v === null || v === undefined).length);
-                const fechas = c.values.filter(v => v instanceof Date) as Date[];
-                if (fechas.length) {
-                    const t = fechas.map(d => d.getTime());
-                    L.push("      mín=" + this.fmt(new Date(Math.min(...t))) + "  máx=" + this.fmt(new Date(Math.max(...t))));
-                }
-            }
-        });
-        const axisCat = cats.find(c => this.hasRole(c.source, "category"));
-        const serCat = cats.find(c => this.hasRole(c.source, "series"));
-        const panCat = cats.find(c => this.hasRole(c.source, "panel"));
-        if (!axisCat) L.push("  (no hay categoría con rol category / Axis)");
-        const totalRows = cats.length && cats[0].values ? cats[0].values.length : 0;
-        L.push("", "FILAS TOTALES (combinaciones Axis × Legend × Small multiples): " + totalRows);
+    private get mode(): Mode {
+        const m = this.s.layout;
+        return m === "percent" || m === "clustered" ? m : "stacked";
+    }
 
-        // ---- Medidas: directo frente a grouped()
-        const vals = cat.values;
-        if (!vals) {
-            L.push("VALUES: no llega categorical.values (¿sin medidas?).");
-            return L;
+    private vertical(): boolean {
+        const o = this.s.orientation;
+        if (o === "columns") return true;
+        if (o === "bars") return false;
+        return this.timeAxis;
+    }
+
+    /** Tokens del estilo que se dibuja (null con Report theme, Classic o alto contraste). */
+    private look(): StyleTokens | null { return this.curLook; }
+    private computeLook(): StyleTokens | null {
+        const t = this.effective().template;
+        return !this.hc().on && PRO_STYLES.indexOf(t) >= 0 ? STYLE_TOKENS[t] : null;
+    }
+    private inkMain(): string {
+        const p: any = this.host.colorPalette;
+        return this.look()?.text ?? p?.foreground?.value ?? "#252423";
+    }
+    private inkDim(): string {
+        const p: any = this.host.colorPalette;
+        return this.look()?.axis ?? p?.foregroundNeutralSecondary?.value ?? "#605E5C";
+    }
+    /** Fondo sobre el que se leen los textos de fuera de las barras. */
+    private pageBg(): string {
+        const hc = this.hc();
+        if (hc.on) return hc.bg;
+        const lk = this.look();
+        if (lk) return lk.bg;
+        return hexToRgb(this.s.background || "") ? this.s.background : "#FFFFFF";
+    }
+
+    // ── Datos ─────────────────────────────────────────────────────────────────
+
+    private num(v: any): number | null {
+        if (v === null || v === undefined || v === "") return null;
+        const n = Number(v);
+        return Number.isFinite(n) ? n : null;
+    }
+
+    /** Clave estable de un valor de categoría (fecha por instante, no por su texto). */
+    private keyVal(v: unknown): string {
+        if (v instanceof Date) return "d" + v.getTime();
+        return v === null || v === undefined ? "\u0000" : typeof v + ":" + String(v);
+    }
+
+    /**
+     * Texto de un valor de categoría. Fechas en HORA LOCAL (nunca toISOString: 2026-01-01 a medianoche local salía
+     * 2025-12-31 en UTC, caso h del 27-11) con el formato de la columna o, sin formato, mes y año si es día 1.
+     */
+    private label(col: DataViewCategoryColumn, v: unknown): string {
+        if (v === null || v === undefined || v === "") return this.t("UI_Blank", "(Blank)");
+        if (v instanceof Date) {
+            const f = col.source.format;
+            if (f) { try { return formatterFor(this.host, f).format(v); } catch { /* sigue */ } }
+            try {
+                if (v.getDate() === 1 && v.getHours() === 0) return new Intl.DateTimeFormat(this.culture, { month: "short", year: "numeric" }).format(v);
+                return new Intl.DateTimeFormat(this.culture, { year: "numeric", month: "2-digit", day: "2-digit" }).format(v);
+            } catch { return v.toDateString(); }
         }
-        const direct = vals as unknown as DataViewValueColumn[];
-        const groups = vals.grouped();
-        const legendSrc = vals.source;
-        L.push("MEDIDAS (categorical.values directo): " + direct.length +
-            "  values.source=" + (legendSrc ? "\"" + legendSrc.displayName + "\" rol=" + this.roles(legendSrc) : "(ninguno: sin agrupar por leyenda)") +
-            "  grupos vía grouped()=" + groups.length);
-        let anyHighlight = false;
-        direct.forEach((col, ci) => {
-            const s = col.source;
-            const nums = col.values.filter(v => v !== null && v !== undefined).map(v => Number(v));
-            const neg = nums.filter(n => n < 0);
-            const hl = col.highlights;
-            if (hl) anyHighlight = true;
-            const gcol = groups.length ? groups[0].values.find(g => g.source.queryName === s.queryName && this.roles(g.source) === this.roles(s)) : undefined;
-            L.push("  [" + ci + "] \"" + s.displayName + "\" rol=" + this.roles(s) + " format=" + (s.format || "-") + " tipo=" + this.typeOf(s) +
-                "  queryName=" + (s.queryName || "-"));
-            L.push("      valores directos=" + col.values.length + "  vía grouped()=" + (gcol ? gcol.values.length : "-") +
-                "  nulos=" + (col.values.length - nums.length) +
-                "  suma=" + this.fmt(nums.reduce((a, b) => a + b, 0)) +
-                "  mín=" + (nums.length ? this.fmt(Math.min(...nums)) : "-") + "  máx=" + (nums.length ? this.fmt(Math.max(...nums)) : "-"));
-            L.push("      NEGATIVOS=" + neg.length + (neg.length ? " (suma " + this.fmt(neg.reduce((a, b) => a + b, 0)) + ")" : "") +
-                (hl ? "  highlights=" + hl.filter(v => v !== null && v !== undefined).length + "/" + hl.length +
-                    " (suma resaltada " + this.fmt(hl.reduce((a: number, v) => a + (v === null || v === undefined ? 0 : Number(v)), 0)) + ")" : ""));
-        });
-        L.push("HIGHLIGHTS: " + (anyHighlight ? "SÍ llegan" : "no"));
-
-        const valueCols = direct.filter(c => this.hasRole(c.source, "values"));
-        const cmpCol = direct.find(c => this.hasRole(c.source, "comparison"));
-
-        // ---- Series
-        // Con Legend: una serie por valor distinto de la categoría series. Sin Legend: una serie por medida en Values.
-        type SerieKey = { name: string; col: DataViewValueColumn };
-        const seriesOf = (r: number): SerieKey[] => {
-            if (serCat) return valueCols.slice(0, 1).map(col => ({ name: this.fmt(serCat.values[r]), col }));
-            return valueCols.map(col => ({ name: col.source.displayName, col }));
-        };
-        const porSerie = new Map<string, Acc>();
-        const porCol = new Map<string, Acc>();
-        const porPanel = new Map<string, Acc>();
-        const seriesPorPanel = new Map<string, Set<string>>();
-        const colsVistas: string[] = [];
-        let total: Acc = { net: 0, pos: 0, neg: 0 };
-        for (let r = 0; r < totalRows; r++) {
-            const ck = axisCat ? this.fmt(axisCat.values[r]) : "(sin eje)";
-            const pk = panCat ? this.fmt(panCat.values[r]) : "(un panel)";
-            if (!porCol.has(ck)) colsVistas.push(ck);
-            for (const s of seriesOf(r)) {
-                const v = s.col.values[r];
-                if (v === null || v === undefined) continue;
-                const n = Number(v);
-                this.add(porSerie, s.name, n);
-                this.add(porCol, ck, n);
-                this.add(porPanel, pk, n);
-                total = this.acc(total, n);
-                if (!seriesPorPanel.has(pk)) seriesPorPanel.set(pk, new Set());
-                seriesPorPanel.get(pk).add(s.name);
-            }
-            if (!porCol.has(ck)) porCol.set(ck, { net: 0, pos: 0, neg: 0 });
+        if (typeof v === "number" && col.source.format) {
+            try { return formatterFor(this.host, col.source.format).format(v); } catch { /* sigue */ }
         }
-
-        L.push("", "SERIES: " + porSerie.size + (serCat
-            ? "  (por Legend \"" + serCat.source.displayName + "\")"
-            : valueCols.length > 1 ? "  (SIN Legend: " + valueCols.length + " medidas llegan como columnas de values → una serie por medida)"
-                : "  (sin Legend, una medida → una sola serie)"));
-        const serOrden = Array.from(porSerie.entries()).sort((a, b) => b[1].net - a[1].net);
-        serOrden.slice(0, MAX_LIST).forEach(([k, a]) => L.push("  " + k + " = " + this.fmt(a.net) +
-            "  (" + (total.net ? (100 * a.net / total.net).toFixed(1) : "-") + " %)" + (a.neg ? "  neg=" + this.fmt(a.neg) : "")));
-        if (serOrden.length > MAX_LIST) L.push("  … y " + (serOrden.length - MAX_LIST) + " series más");
-
-        // ---- Totales por columna (orden de llegada = orden del eje)
-        L.push("", "TOTALES POR COLUMNA (Axis): " + colsVistas.length + "  total=" + this.fmt(total.net) +
-            "  positivos=" + this.fmt(total.pos) + "  negativos=" + this.fmt(total.neg));
-        colsVistas.slice(0, MAX_LIST).forEach(k => {
-            const a = porCol.get(k);
-            L.push("  " + k + "  neto=" + this.fmt(a.net) + (a.neg ? "  +" + this.fmt(a.pos) + " / " + this.fmt(a.neg) : ""));
-        });
-        if (colsVistas.length > MAX_LIST) L.push("  … y " + (colsVistas.length - MAX_LIST) + " columnas más (última: " + colsVistas[colsVistas.length - 1] + ")");
-
-        // ---- Paneles
-        if (panCat) {
-            const sizes = Array.from(seriesPorPanel.values()).map(s => s.size);
-            L.push("", "PANELES: " + porPanel.size + "  series por panel: mín=" + (sizes.length ? Math.min(...sizes) : 0) +
-                " máx=" + (sizes.length ? Math.max(...sizes) : 0) + " (series totales " + porSerie.size + ")");
-            Array.from(porPanel.entries()).slice(0, MAX_LIST).forEach(([k, a]) =>
-                L.push("  " + k + "  neto=" + this.fmt(a.net) + (a.neg ? "  +" + this.fmt(a.pos) + " / " + this.fmt(a.neg) : "") +
-                    "  series=" + (seriesPorPanel.get(k) ? seriesPorPanel.get(k).size : 0)));
-            if (porPanel.size > MAX_LIST) L.push("  … y " + (porPanel.size - MAX_LIST) + " paneles más");
-        } else {
-            L.push("", "PANELES: (sin Small multiples)");
-        }
-
-        // ---- Compare with
-        if (cmpCol) {
-            const vcol = valueCols[0];
-            const cmpSerie = new Map<string, number>();
-            const valSerie = new Map<string, number>();
-            let ceros = 0, nulos = 0;
-            for (let r = 0; r < totalRows; r++) {
-                const name = serCat ? this.fmt(serCat.values[r]) : (vcol ? vcol.source.displayName : "-");
-                const c = cmpCol.values[r];
-                if (c === null || c === undefined) nulos++; else if (Number(c) === 0) ceros++;
-                cmpSerie.set(name, (cmpSerie.get(name) || 0) + (c === null || c === undefined ? 0 : Number(c)));
-                const v = vcol ? vcol.values[r] : null;
-                valSerie.set(name, (valSerie.get(name) || 0) + (v === null || v === undefined ? 0 : Number(v)));
-            }
-            const nuevas = Array.from(valSerie.entries()).filter(([k, v]) => v !== 0 && !cmpSerie.get(k)).map(([k]) => k);
-            const idas = Array.from(cmpSerie.entries()).filter(([k, c]) => c !== 0 && !valSerie.get(k)).map(([k]) => k);
-            L.push("", "COMPARE WITH: \"" + cmpCol.source.displayName + "\" rol=" + this.roles(cmpCol.source) +
-                "  filas con 0=" + ceros + "  filas con ∅=" + nulos);
-            L.push("  series con valor y compare 0/∅ (\"new\"): " + nuevas.length + (nuevas.length ? " → " + nuevas.slice(0, 8).join(", ") : ""));
-            L.push("  series con compare y valor 0/∅ (\"gone\"): " + idas.length + (idas.length ? " → " + idas.slice(0, 8).join(", ") : ""));
-        }
-
-        // ---- Primeras filas
-        L.push("", "PRIMERAS " + Math.min(MAX_ROWS, totalRows) + " FILAS:");
-        for (let r = 0; r < Math.min(MAX_ROWS, totalRows); r++) {
-            const parts: string[] = [];
-            parts.push("eje=" + (axisCat ? this.fmt(axisCat.values[r]) : "-"));
-            if (serCat) parts.push("serie=" + this.fmt(serCat.values[r]));
-            if (panCat) parts.push("panel=" + this.fmt(panCat.values[r]));
-            const vs = direct.map(col => this.roleName(col.source) + "(" + col.source.displayName + ")=" + this.fmt(col.values[r]) +
-                (col.highlights ? "/hl " + this.fmt(col.highlights[r]) : ""));
-            L.push("  " + r + ": " + parts.join("  ") + "  |  " + vs.join("  "));
-        }
-        return L;
-    }
-
-    /** Si Power BI recortó (metadata.segment), pide el resto: segmentos agregados (true). */
-    private maybeFetchMore(options: VisualUpdateOptions): void {
-        const dv = options.dataViews && options.dataViews[0];
-        const seg = dv && dv.metadata ? (dv.metadata as unknown as Record<string, unknown>).segment : undefined;
-        const rows = dv && dv.categorical && dv.categorical.categories && dv.categorical.categories[0]
-            ? dv.categorical.categories[0].values.length : 0;
-        const op = (options as unknown as Record<string, unknown>).operationKind;
-        if (op === 0 || op === undefined) { this.fetchRounds = 0; this.fetchLog = []; this.fetchFailed = false; }
-        if (seg === undefined) {
-            if (this.fetchRounds) this.fetchLog.push("fin con filas=" + rows);
-            return;
-        }
-        if (this.fetchRounds >= MAX_FETCH_ROUNDS) { this.fetchLog.push("tope de " + MAX_FETCH_ROUNDS + " rondas con filas=" + rows); return; }
-        const ok = this.host.fetchMoreData(true);
-        this.fetchRounds++;
-        if (!ok) this.fetchFailed = true;
-        this.fetchLog.push("#" + this.fetchRounds + " filas=" + rows + (ok ? " pedido" : " RECHAZADO"));
-    }
-
-    // ---------------------------------------------------------------- utilidades
-
-    private acc(a: Acc, n: number): Acc {
-        return { net: a.net + n, pos: a.pos + (n > 0 ? n : 0), neg: a.neg + (n < 0 ? n : 0) };
-    }
-
-    private add(m: Map<string, Acc>, k: string, n: number): void {
-        m.set(k, this.acc(m.get(k) || { net: 0, pos: 0, neg: 0 }, n));
-    }
-
-    private opKind(k: unknown): string {
-        const names: Record<number, string> = { 0: "Create", 1: "Append", 2: "Segment" };
-        return k === undefined ? "(undefined)" : String(k) + (names[k as number] ? " " + names[k as number] : "");
-    }
-
-    private roles(s: DataViewMetadataColumn): string {
-        return s.roles ? Object.keys(s.roles).filter(k => s.roles[k]).join("+") : "-";
-    }
-
-    private roleName(s: DataViewMetadataColumn): string {
-        const r = this.roles(s);
-        return r === "-" ? s.displayName : r;
-    }
-
-    private hasRole(s: DataViewMetadataColumn, role: string): boolean {
-        return !!(s.roles && s.roles[role]);
-    }
-
-    private typeOf(s: DataViewMetadataColumn): string {
-        const t = s.type;
-        if (!t) return "?";
-        const f: string[] = [];
-        if (t.dateTime) f.push("dateTime");
-        if (t.numeric) f.push("numeric");
-        if (t.integer) f.push("integer");
-        if (t.text) f.push("text");
-        if (t.bool) f.push("bool");
-        if (t.duration) f.push("duration");
-        return f.length ? f.join("/") : "otro";
-    }
-
-    private hierarchyInfo(s: DataViewMetadataColumn): string {
-        const e = s.expr as unknown as Record<string, unknown> | undefined;
-        if (!e) return "sin expr";
-        if (e.level !== undefined) {
-            return "SÍ nivel=\"" + String(e.level) + "\"" + (e.hierarchy !== undefined ? " jerarquía=\"" + String(e.hierarchy) + "\"" : "");
-        }
-        const kind = e.kind !== undefined ? String(e.kind) : (e._kind !== undefined ? String(e._kind) : "?");
-        return "no (expr kind=" + kind + ")";
-    }
-
-    private key(v: PrimitiveValue): string {
-        return v instanceof Date ? "d" + v.getTime() : typeof v + ":" + String(v);
-    }
-
-    private fmt(v: PrimitiveValue): string {
-        if (v === null || v === undefined) return "∅";
-        if (v instanceof Date) return v.toISOString().slice(0, 10);
-        if (typeof v === "number") return String(Number(v.toPrecision(7)));
         return String(v);
     }
 
-    private json(v: unknown): string {
-        try { return JSON.stringify(v).slice(0, 200); } catch { return String(v); }
+    /** Eje de tiempo (Auto → columnas): fecha, número, jerarquía de fechas o texto con forma de periodo. */
+    private isTimeAxis(cols: DataViewCategoryColumn[]): boolean {
+        const src = cols[0].source;
+        if (src.type?.dateTime || src.type?.numeric || src.type?.integer) return true;
+        if (/Date Hierarchy|\.Variation\./i.test(src.queryName || "")) return true;
+        const vals = cols[0].values.slice(0, 12).filter(v => v !== null && v !== undefined).map(v => String(v).trim());
+        if (!vals.length) return false;
+        const period = /^(\d{4}([-/. ]?(0?[1-9]|1[0-2]|Q[1-4]|T[1-4]|W\d{1,2}))?|(Q|T|Qtr |Trim(estre)? ?)[1-4]( \d{4})?|\d{1,2}[-/]\d{4}|[A-Za-zÀ-ÿ]{3,10}\.? \d{2,4})$/i;
+        return vals.every(v => period.test(v));
     }
 
-    private paint(lines: string[]): void {
-        while (this.root.firstChild) this.root.removeChild(this.root.firstChild);
-        lines.forEach((t, i) => {
-            const d = document.createElement("div");
-            d.textContent = t === "" ? " " : t;
-            if (i === 0) { d.style.fontWeight = "bold"; d.style.color = "#1F4E79"; }
-            else if (/^[A-ZÁÉÍÓÚ ]+[:(]/.test(t)) d.style.fontWeight = "bold";
-            if (t.indexOf("LLEGA →") >= 0 || t.indexOf("RECHAZADO") >= 0) { d.style.color = "#C00000"; d.style.fontWeight = "bold"; }
-            this.root.appendChild(d);
+    private formatOf(col: DataViewValueColumn): string | undefined {
+        return col.source.format || undefined;
+    }
+
+    private rowFormat(col: { objects?: powerbi.DataViewObjects[] } | undefined, i: number): string | undefined {
+        const f = (col?.objects?.[i] as any)?.general?.formatString;
+        return typeof f === "string" && f ? f : undefined;
+    }
+
+    private keyOf(id: any): string {
+        const k = id?.getKey?.();
+        if (typeof k === "string") return k;
+        const sel = id?.getSelector?.();
+        return sel ? JSON.stringify(sel) : "#" + (++this.keySeq);
+    }
+
+    /** Construye el modelo, los colores y las identidades. hasData = false → pantalla de inicio o estado vacío. */
+    private readData(): void {
+        const dv = this.lastDv;
+        this.model = null; this.series = []; this.seriesByKey.clear(); this.cells.clear(); this.idToCells.clear(); this.rowIds = [];
+        this.hasData = false; this.emptyReason = "";
+        const cat = dv?.categorical;
+        const cats = cat?.categories || [];
+        const vcols: DataViewValueColumn[] = cat?.values ? Array.from(cat.values) : [];
+        const catCols = cats.filter(c => c.source.roles?.["category"]);
+        const valCols = vcols.filter(c => c.source.roles?.["values"]);
+        if (!catCols.length && !valCols.length) { this.emptyReason = "landing"; return; }
+        if (!catCols.length) { this.emptyReason = "axis"; return; }
+        if (!valCols.length) { this.emptyReason = "values"; return; }
+        const pro = this.proActive;
+        const s = this.effective();
+        const serCol = cats.find(c => c.source.roles?.["series"]);
+        const panelCol = pro ? cats.find(c => c.source.roles?.["panel"]) : undefined;
+        const cmpCol = pro ? vcols.find(c => c.source.roles?.["comparison"]) : undefined;
+        const tipCols = vcols.filter(c => c.source.roles?.["tooltips"]);
+        const n = catCols[0].values.length;
+        this.timeAxis = this.isTimeAxis(catCols);
+        this.axisName = catCols.map(c => c.source.displayName).join(" · ");
+        this.legendName = serCol?.source.displayName || "";
+        this.measureName = valCols[0].source.displayName;
+
+        const measures: MeasureIn[] = valCols.map(c => ({
+            name: c.source.displayName, queryName: c.source.queryName || c.source.displayName,
+            values: c.values as unknown[], highlights: (c.highlights as unknown[]) || null,
+            format: this.formatOf(c), rowFormat: (i: number) => this.rowFormat(c, i),
+        }));
+        const auto = this.mode === "clustered" ? 6 : 8;
+        const model = buildModel({
+            n,
+            colKey: catCols.length === 1 ? (i => this.keyVal(catCols[0].values[i])) : (i => catCols.map(c => this.keyVal(c.values[i])).join("\u0002")),
+            colLabel: i => catCols.map(c => this.label(c, c.values[i])).join(" "),
+            serName: serCol ? (i => this.label(serCol, serCol.values[i])) : null,
+            panelName: panelCol ? (i => this.label(panelCol, panelCol.values[i])) : null,
+            measures,
+            cmp: cmpCol ? (cmpCol.values as unknown[]) : null,
+            maxSeries: s.maxSeries > 0 ? clamp(Math.round(s.maxSeries), 1, 60) : auto,
+            groupBelow: clamp(s.groupBelow, 0, 50) / 100,
+            stackOrder: s.stackOrder, categoryOrder: s.categoryOrder,
+            othersLabel: String(s.othersLabel || "").trim() || this.t("UI_Others", "Others"),
         });
+        this.model = model;
+        // Formato de la medida para ejes y totales: el de la columna, o el dinámico si todas las filas traen el mismo.
+        this.valueFormat = measures[0].format;
+        if (model.byMeasure && model.mixedFormats) this.valueFormat = undefined;
+
+        // Identidades por fila: todas las columnas de categoría de la fila (Axis + Legend + Small multiples).
+        const allCats = [...catCols, ...(serCol ? [serCol] : []), ...(panelCol ? [panelCol] : [])];
+        for (let i = 0; i < n; i++) {
+            let b = this.host.createSelectionIdBuilder();
+            for (const c of allCats) b = b.withCategory(c, i);
+            this.rowIds.push(b.createSelectionId());
+        }
+
+        // Colores ligados a la CLAVE de la serie, por su puesto en el total (no por la posición en la pila): cambiar de
+        // modo u orden no recolorea. Report theme: colorPalette.getColor pedido siempre en el mismo orden.
+        const look = this.computeLook();
+        const classic = s.template === "classic";
+        const byRank = model.series.filter(x => !x.others).slice().sort((a, b) => a.rank - b.rank);
+        const colorOf = new Map<string, string>();
+        for (const ms of byRank) {
+            const own = serCol ? (serCol.objects?.[ms.firstRow]?.["series"]?.["fill"] as any)?.solid?.color
+                : (valCols[ms.measure]?.source?.objects?.["series"]?.["fill"] as any)?.solid?.color;
+            colorOf.set(ms.key, own || (look ? styleSeriesColor(look.series, ms.rank) : classic ? CLASSIC[ms.rank % CLASSIC.length]
+                : this.host.colorPalette.getColor(ms.name).value));
+        }
+        this.series = model.series.map(ms => {
+            let selector: powerbi.data.Selector | undefined;
+            if (!ms.others) {
+                selector = serCol
+                    ? (this.host.createSelectionIdBuilder().withCategory(serCol, ms.firstRow).createSelectionId() as any).getSelector?.()
+                    : { metadata: valCols[ms.measure]?.source.queryName } as any;
+            }
+            return { ...ms, color: ms.others ? (s.othersColor || "#B3B0AD") : colorOf.get(ms.key), selector };
+        });
+        this.series.forEach(se => this.seriesByKey.set(se.key, se));
+
+        model.cells.forEach((mc, key) => {
+            const ids: ISelectionId[] = [];
+            const seen = new Set<string>();
+            for (const r of mc.rows) {
+                const id = this.rowIds[r];
+                const k = this.keyOf(id);
+                const list = this.idToCells.get(k);
+                if (list) { if (list.indexOf(key) < 0) list.push(key); } else this.idToCells.set(k, [key]);
+                if (!seen.has(k)) { seen.add(k); ids.push(id); }
+            }
+            let tips: { name: string; value: string }[] = [];
+            if (mc.ser !== OTHERS && tipCols.length && mc.rows.length) {
+                const i = mc.rows[0];
+                tips = tipCols.map(tc => {
+                    const raw = tc.values[i];
+                    const nv = this.num(raw);
+                    return { name: tc.source.displayName, value: nv !== null ? this.fmtFull(nv, this.rowFormat(tc, i) ?? this.formatOf(tc)) : (raw === null || raw === undefined ? "" : String(raw)) };
+                });
+            }
+            this.cells.set(key, { ...mc, ids, tips });
+        });
+        this.hasData = this.cells.size > 0;
+        if (!this.hasData) this.emptyReason = "nodata";
+    }
+
+    // ── Números ───────────────────────────────────────────────────────────────
+
+    private static isPct(fmt: string | undefined): boolean {
+        return !!fmt && /%/.test(fmt.replace(/"[^"]*"|\\./g, ""));
+    }
+
+    /** Formato por defecto propio si la medida llega sin formato (columna sumada, caso 2 del 27-11). */
+    private static defaultFmt(v: number): string {
+        return Math.abs(v) >= 100 ? "#,0" : "#,0.##";
+    }
+
+    /** Valor completo (tooltip, lector de pantalla). */
+    private fmtFull(v: number, fmt: string | undefined): string {
+        if (v === null || v === undefined || !isFinite(v)) return this.t("UI_Blank", "(Blank)");
+        try { return formatterFor(this.host, fmt || Visual.defaultFmt(v)).format(v); } catch { return String(v); }
+    }
+
+    /**
+     * Valor corto para etiquetas, totales y eje: el formato de la medida + host.locale, con Display units
+     * (Auto / None / Thousands / Millions / Billions). Auto: tres cifras significativas (490 K, 2,06 M).
+     */
+    private fmtShort(v: number, fmt: string | undefined, units: string = this.s.labelUnits, ref?: number): string {
+        if (v === null || v === undefined || !isFinite(v)) return "";
+        const f = fmt || Visual.defaultFmt(v);
+        const fixed: Record<string, number> = { thousands: 1e3, millions: 1e6, billions: 1e9 };
+        try {
+            if (Visual.isPct(f) || units === "none") return formatterFor(this.host, f).format(v);
+            if (fixed[units]) return formatterFor(this.host, f, fixed[units], { precision: 1 }).format(v);
+            const a = Math.abs(ref ?? v);
+            if (a < 1000) return formatterFor(this.host, f).format(v);
+            const unit = a >= 1e12 ? 1e12 : a >= 1e9 ? 1e9 : a >= 1e6 ? 1e6 : 1e3;
+            const precision = Math.max(0, Math.min(2, 3 - (Math.floor(Math.log10(Math.max(a / unit, 1))) + 1)));
+            return formatterFor(this.host, f, a, { precision }).format(v);
+        } catch { return formatterFor(this.host, undefined).format(v); }
+    }
+
+    /** Marca del eje: la unidad del mayor extremo y solo los decimales que pide el paso (0, 0,5 M, 1 M; nunca 0.00M). */
+    private fmtTick(v: number, dom: [number, number], step: number): string {
+        const f = this.valueFormat || "#,0.##";
+        if (Visual.isPct(f)) return this.fmtFull(v, f);
+        const ref = Math.max(Math.abs(dom[0]), Math.abs(dom[1]));
+        const unit = this.s.labelUnits === "thousands" ? 1e3 : this.s.labelUnits === "millions" ? 1e6 : this.s.labelUnits === "billions" ? 1e9
+            : this.s.labelUnits === "none" ? 1 : ref >= 1e9 ? 1e9 : ref >= 1e6 ? 1e6 : ref >= 1e3 ? 1e3 : 1;
+        const q = step / unit;
+        let dec = 0;
+        while (dec < 2 && Math.abs(Math.round(q * Math.pow(10, dec)) - q * Math.pow(10, dec)) > 1e-6) dec++;
+        try {
+            if (unit === 1) return formatterFor(this.host, f, undefined, { precision: dec }).format(v);
+            return formatterFor(this.host, f, unit, { precision: dec }).format(v);
+        } catch { return String(v); }
+    }
+
+    private pct(v: number, d = 0): string {
+        return formatPercent(this.host, v, clamp(Math.round(d), 0, 3));
+    }
+
+    private cellFmt(c: MCell): string | undefined {
+        return c.fmt || this.valueFormat;
+    }
+
+    // ── Texto: medida y tamaño ────────────────────────────────────────────────
+
+    /** Tamaño de letra en px: el del panel (pt → px) por la escala del visual, nunca bajo 8 px ni el mínimo de Accesibilidad. */
+    private fz(pt: number): number {
+        const minPx = Math.max(8, ptToPx(clamp(this.s.minTextSize, 5, 24)));
+        return Math.max(minPx, ptToPx(clamp(pt, 5, 60)) * this.sc);
+    }
+
+    private fam(v: string): string {
+        const lk = this.look();
+        if (lk?.font && (!v || v === FONT_STACK)) return lk.font;
+        return fontStack(v);
+    }
+
+    /** Ancho real de un texto (canvas measureText): las etiquetas se colocan midiendo, no estimando. */
+    private tw(txt: string, px: number, family: string = FONT_STACK, bold = false): number {
+        const ctx = this.measureCtx;
+        if (!ctx) return txt.length * px * (bold ? 0.6 : 0.55);
+        // tipografia: px (px ya viene convertido de pt con fz())
+        ctx.font = (bold ? "600 " : "400 ") + px + "px " + family;
+        return ctx.measureText(txt).width;
+    }
+
+    private fit(txt: string, px: number, maxW: number, family?: string): string {
+        if (this.tw(txt, px, family) <= maxW) return txt;
+        let lo = 0, hi = txt.length;
+        while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (this.tw(txt.slice(0, m) + "…", px, family) <= maxW) lo = m; else hi = m - 1; }
+        return lo < 1 ? "" : txt.slice(0, lo) + "…";
+    }
+
+    private fonts(): Fonts {
+        const s = this.effective();
+        return {
+            lab: this.fz(s.labelFontSize), tot: this.fz(s.totalsFontSize), va: this.fz(s.valueAxisFontSize), ca: this.fz(s.catAxisFontSize),
+            leg: this.fz(s.legendFontSize), sm: this.fz(s.smTitleSize), note: this.fz(TEXT_DEFAULTS.note),
+            fLab: this.fam(s.labelFontFamily), fTot: this.fam(s.totalsFontFamily), fVa: this.fam(s.valueAxisFontFamily),
+            fCa: this.fam(s.catAxisFontFamily), fLeg: this.fam(s.legendFontFamily),
+        };
+    }
+
+    // ── Dibujo ────────────────────────────────────────────────────────────────
+
+    private clearSvg(): void {
+        while (this.svg.firstChild) this.svg.removeChild(this.svg.firstChild);
+    }
+
+    private el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, parent: Element): SVGElementTagNameMap[K] {
+        const e = document.createElementNS(SVG, tag) as SVGElementTagNameMap[K];
+        for (const k in attrs) e.setAttribute(k, String(attrs[k]));
+        parent.appendChild(e);
+        return e;
+    }
+
+    /** Alto contraste: el del sistema (colores del tema de Windows) o forzado desde Accesibilidad. */
+    private hc(): HC {
+        const p: any = this.host.colorPalette;
+        const sys = !!p?.isHighContrast;
+        if (sys) return { on: true, fg: p?.foreground?.value || "#000000", bg: p?.background?.value || "#FFFFFF", sel: p?.foregroundSelected?.value || p?.foreground?.value || "#000000" };
+        if (this.s.hcMode === "on") return { on: true, fg: "#000000", bg: "#FFFFFF", sel: "#1F4E80" };
+        return { on: false, fg: "#000000", bg: "#FFFFFF", sel: "#000000" };
+    }
+
+    private patternDefs(hc: HC): void {
+        const defs = this.el("defs", {}, this.svg);
+        const make = (id: string, kind: number, color: string, op: number) => {
+            const attrs: Record<string, string | number> = { id, width: 6, height: 6, patternUnits: "userSpaceOnUse" };
+            if (kind === 0) attrs.patternTransform = "rotate(45)";
+            else if (kind === 1) attrs.patternTransform = "rotate(135)";
+            else if (kind === 3) attrs.patternTransform = "rotate(90)";
+            const p = this.el("pattern", attrs, defs);
+            const ln = (x1: number, y1: number, x2: number, y2: number) =>
+                this.el("line", { x1, y1, x2, y2, stroke: color, "stroke-width": 1.4, "stroke-opacity": op }, p);
+            if (kind === 4) this.el("circle", { cx: 3, cy: 3, r: 1.3, fill: color, "fill-opacity": op }, p);
+            else if (kind === 5) { ln(0, 0, 6, 6); ln(6, 0, 0, 6); }
+            else if (kind === 6) { ln(1, 0, 1, 6); ln(0, 1, 6, 1); }
+            else ln(1, 0, 1, 6);
+        };
+        make("tcsc-stripe", 0, hc.on ? hc.fg : (this.look()?.axis ?? "#605E5C"), hc.on ? 1 : 0.45);
+        for (let i = 0; i < PATTERNS; i++) {
+            if (hc.on) make("tcsc-p" + i + "h", i + 1, hc.fg, 1);
+            else { make("tcsc-p" + i + "d", i + 1, "#252423", 0.45); make("tcsc-p" + i + "l", i + 1, "#FFFFFF", 0.65); }
+        }
+    }
+
+    private patternOf(se: Series, fill: string, s: Settings, hc: HC): string | null {
+        if (se.others) return s.patterns || hc.on ? "url(#tcsc-stripe)" : null;
+        if (!s.dataPatterns && !hc.on) return null;
+        const k = Math.max(0, this.series.indexOf(se)) % PATTERNS;
+        return `url(#tcsc-p${k}${hc.on ? "h" : ink45(fill) === "#FFFFFF" ? "l" : "d"})`;
+    }
+
+    private fillOf(se: Series, hc: HC): string {
+        return hc.on ? hc.bg : se.color;
+    }
+
+    /** Dibuja con el último dataView. Lo usan update() y el repintado tras resolver la licencia (sin eventos). */
+    private draw(): void {
+        if (this.destroyed || !this.lastOptions) return;
+        const vp = this.lastOptions.viewport;
+        const hc = this.hc();
+        this.curLook = this.hasData ? this.computeLook() : null;
+        const look = this.curLook;
+        this.root.style.background = hc.on ? hc.bg : (look ? (look.grad ?? look.bg) : (this.s.background || "transparent"));
+        this.root.style.fontFamily = look?.font ?? FONT_STACK;
+        // Texto que escala con el visual (norma 20-11): por encima de ~760×440, el tamaño elegido.
+        this.sc = clamp(Math.min(vp.width / 760, vp.height / 440), 0.6, 1);
+        this.subSelectable(this.root, "background", this.t("Obj_background", "Background"), powerbi.visuals.SubSelectionStylesType.Shape);
+        this.guideEl.style.display = "none";
+        this.renderStamp();
+        if (!this.hasData) {
+            this.clearSvg(); this.noteEl.style.display = "none";
+            renderProWatermark(this.watermarkEl, null);
+            if (this.emptyReason === "nodata") this.emptyState(vp.width, vp.height);
+            else this.landing(vp.width, vp.height);
+            this.warnings();
+            return;
+        }
+        this.landingEl.style.display = "none";
+        this.svg.style.display = "";
+        const s = this.effective();
+        const notes = this.preNotes();
+        // Primer dibujo: notas del dibujo (negativos excluidos, columnas recortadas). Si añade una, se recoloca.
+        const noteH = (list: string[]) => list.length ? Math.ceil(this.fonts().note + 6) : 0;
+        this.render(s, vp.width, Math.max(60, vp.height - noteH(notes)));
+        let all = notes.concat(this.drawNotes);
+        if (noteH(all) !== noteH(notes)) {
+            this.render(s, vp.width, Math.max(60, vp.height - noteH(all)));
+            all = notes.concat(this.drawNotes);
+        }
+        this.setNote(all);
+        this.renderWatermark(vp.width, vp.height);
+        this.renderGuide();
+        this.warnings();
+        this.notifyProFeatureBlocked();
+        this.paint();
+    }
+
+    private renderStamp(): void {
+        const stamp: string = TEST_STAMP;
+        this.stampEl.style.display = stamp ? "block" : "none";
+        this.stampEl.textContent = stamp ? "[" + stamp + "]" : "";
+    }
+
+    /** Leyenda horizontal en hasta maxRows filas; lo que no cabe va en «+n more» al final de la última. */
+    private legendRows(W: number, fl: number, fam: string, maxRows: number, nameW: number): { filas: { se: Series; x: number }[][]; hidden: Series[]; plusX: number; nameW: number } {
+        const filas: { se: Series; x: number; w: number }[][] = [[]];
+        let x = 4, placed = 0;
+        for (const se of this.series) {
+            const w = fl + 6 + Math.min(nameW, this.tw(se.name, fl, fam));
+            if (x + w > W - 4 && filas[filas.length - 1].length) {
+                if (filas.length === maxRows) break;
+                filas.push([]); x = 4;
+            }
+            filas[filas.length - 1].push({ se, x, w });
+            x += w + 12; placed++;
+        }
+        const last = filas[filas.length - 1];
+        const more = (n: number) => this.t("UI_More", "+{0} more").replace("{0}", String(n));
+        const plusW = (n: number) => this.tw(more(n), fl, fam, true) + 6;
+        while (placed < this.series.length && last.length > 1 && last[last.length - 1].x + last[last.length - 1].w + 10 + plusW(this.series.length - placed) > W - 4) {
+            last.pop(); placed--;
+        }
+        const end = last.length ? last[last.length - 1].x + last[last.length - 1].w + 10 : 4;
+        return { filas, hidden: this.series.slice(placed), plusX: end, nameW };
+    }
+
+    private legendMore(lg: SVGGElement, hidden: Series[], x: number, y: number, fl: number, fam: string, color: string): void {
+        const t = this.el("text", { x, y: y + fl * 0.35, "font-size": fl, "font-family": fam, "font-weight": 600, fill: color, class: "tcsc-legend-more" }, lg);
+        t.textContent = this.t("UI_More", "+{0} more").replace("{0}", String(hidden.length));
+        const list = hidden.map(h => h.name);
+        this.el("title", {}, t).textContent = list.join(", ");
+        t.addEventListener("mousemove", (e) => {
+            const items = list.slice(0, 25).map(nm => ({ displayName: nm, value: "" }));
+            if (list.length > 25) items.push({ displayName: this.t("UI_More", "+{0} more").replace("{0}", String(list.length - 25)), value: "" });
+            this.host.tooltipService.show({ dataItems: items, identities: [], coordinates: [e.clientX, e.clientY], isTouchEvent: false });
+        });
+        t.addEventListener("mouseleave", () => this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }));
+    }
+
+    private legendItem(lg: SVGGElement, se: Series, x: number, y: number, fl: number, fam: string, s: Settings, hc: HC, nameW: number): void {
+        const it = this.el("g", { "data-series": se.key, cursor: "pointer" }, lg);
+        const fill = this.fillOf(se, hc);
+        this.el("rect", { x, y: y - fl / 2, width: fl, height: fl, rx: 2, fill, stroke: hc.on ? hc.fg : "none", "stroke-width": 1 }, it);
+        const pat = this.patternOf(se, fill, s, hc);
+        if (pat) this.el("rect", { x, y: y - fl / 2, width: fl, height: fl, rx: 2, fill: pat, "pointer-events": "none" }, it);
+        const t = this.el("text", { x: x + fl + 5, y: y + fl * 0.35, "font-size": fl, "font-family": fam, fill: hc.on ? hc.fg : s.legendColor }, it);
+        t.textContent = this.fit(se.name, fl, nameW, fam);
+        if (t.textContent !== se.name) this.el("title", {}, it).textContent = se.name;
+        it.addEventListener("click", (e) => {
+            if (this.formatMode) return;
+            e.stopPropagation();
+            const keys: string[] = [];
+            this.cells.forEach(c => { if (c.ser === se.key) keys.push(c.key); });
+            this.selectKeys(keys, (e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey);
+        });
+    }
+
+    /** Cuántas columnas caben (bandas de al menos MIN_BAND px); el resto se recorta con aviso. */
+    private columnLimit(W: number, H: number, vertical: boolean): number {
+        return Math.max(1, Math.floor((vertical ? W : H) * 0.9 / MIN_BAND));
+    }
+
+    private render(s: Settings, W: number, H: number): void {
+        this.clearSvg();
+        this.drawNotes = [];
+        this.svg.setAttribute("width", String(W));
+        this.svg.setAttribute("height", String(H));
+        const model = this.model;
+        const hc = this.hc();
+        const F = this.fonts();
+        const mode = this.mode;
+        const vertical = this.vertical();
+        const tiny = W < 200 || H < 140;
+        this.patternDefs(hc);
+        let top = 2, bottom = 2, right = 2, left = 0;
+
+        // Paneles (Pro): en vista previa sin licencia, solo los primeros.
+        let panels = model.panels;
+        if (panels.length > 1 && this.isPreview() && panels.length > PREVIEW_PANELS) panels = panels.slice(0, PREVIEW_PANELS);
+        const limit = this.columnLimit(W, H, vertical);
+        if (model.columns.length > limit)
+            this.drawNotes.push(this.t("UI_ColumnsOf", "Showing {0} of {1} columns.").replace("{0}", String(limit)).replace("{1}", String(model.columns.length)));
+        const all = panels.map(p => panelColumns(model, p, limit));
+
+        // ── Presupuesto de alto: el gráfico conserva al menos el 55 %. Ceden, por orden: leyenda en dos filas → una fila
+        // con «+n more» → sin leyenda; títulos de eje. Las etiquetas de segmento se retiran solas por cabida y el total
+        // es lo último (SPEC §3).
+        const minChart = H * 0.55;
+        const legOn = s.legend && this.series.length > 1 && !tiny;
+        const fl = F.leg, rowH = fl + 7;
+        const legRight = legOn && s.legendPos === "right" && W > 420;
+        const legFull = legOn && !legRight ? this.legendRows(W, fl, F.fLeg, 2, 160) : null;
+        const legCompact = legOn && !legRight ? this.legendRows(W, fl, F.fLeg, 1, Math.max(40, Math.min(160, (W - 12) / 3 - fl - 18))) : null;
+        const legHeight = (L: { filas: unknown[] } | null) => L ? L.filas.length * rowH + 2 : 0;
+        const titleOn = (s.valueAxisTitle && s.valueAxis) || (s.catAxisTitle && s.catAxis);
+        const titleH = this.fz(TEXT_DEFAULTS.axisTitle) + 4;
+        let leg = legFull, titles = !!titleOn && !tiny;
+        const chrome = () => (vertical ? 24 + F.ca * 2.2 : 24) + legHeight(leg) + (titles ? titleH : 0);
+        const steps: (() => void)[] = [() => { leg = legCompact; }, () => { titles = false; }, () => { leg = null; }];
+        for (const step of steps) { if (H - chrome() >= minChart) break; step(); }
+
+        // Leyenda
+        if (legOn && (leg || legRight)) {
+            const lg = this.el("g", { class: "tcsc-legend" }, this.svg);
+            this.subSelectable(lg, "legend", this.t("Obj_legend", "Legend"), powerbi.visuals.SubSelectionStylesType.Text);
+            const lcol = hc.on ? hc.fg : s.legendColor;
+            if (legRight) {
+                const colW = Math.min(170, Math.max(...this.series.map(x => this.tw(x.name, fl, F.fLeg))) + fl + 14);
+                const fit = Math.max(1, Math.floor((H - top - 4) / rowH));
+                const shown = this.series.length > fit ? this.series.slice(0, Math.max(1, fit - 1)) : this.series;
+                let y = top + rowH / 2;
+                for (const se of shown) { this.legendItem(lg, se, W - colW, y, fl, F.fLeg, s, hc, 160); y += rowH; }
+                if (shown.length < this.series.length) this.legendMore(lg, this.series.slice(shown.length), W - colW, y, fl, F.fLeg, lcol);
+                right += colW + 6;
+            } else if (leg) {
+                const alto = leg.filas.length * rowH;
+                const y0 = s.legendPos === "bottom" ? H - alto - 1 + rowH / 2 : top + rowH / 2;
+                const L = leg;
+                L.filas.forEach((f, k) => f.forEach(it => this.legendItem(lg, it.se, it.x, y0 + k * rowH, fl, F.fLeg, s, hc, L.nameW)));
+                if (L.hidden.length) this.legendMore(lg, L.hidden, L.plusX, y0 + (L.filas.length - 1) * rowH, fl, F.fLeg, lcol);
+                if (s.legendPos === "bottom") bottom += alto + 3; else top += alto + 3;
+            }
+        }
+
+        // Títulos de eje, una vez para todos los paneles.
+        if (titles) {
+            const tg = this.el("g", { class: "tcsc-axis-titles", "aria-hidden": "true" }, this.svg);
+            const ft = this.fz(TEXT_DEFAULTS.axisTitle);
+            const vTitle = s.valueAxisTitle && s.valueAxis ? (String(s.valueAxisTitleText || "").trim() || (mode === "percent" ? this.t("UI_ShareTitle", "% of column") : this.measureName)) : "";
+            const cTitle = s.catAxisTitle && s.catAxis ? (String(s.catAxisTitleText || "").trim() || this.axisName) : "";
+            const bottomT = vertical ? cTitle : vTitle, leftT = vertical ? vTitle : cTitle;
+            if (bottomT) {
+                const t = this.el("text", { x: (W - right) / 2, y: H - bottom - 2, "text-anchor": "middle", "font-size": ft, "font-family": FONT_STACK, "font-weight": 600, fill: hc.on ? hc.fg : this.inkDim() }, tg);
+                t.textContent = this.fit(bottomT, ft, W - right - 12);
+                this.subSelectable(t, vertical ? "categoryAxis" : "valueAxis", this.t(vertical ? "Obj_categoryAxis" : "Obj_valueAxis", vertical ? "Category axis" : "Value axis"), powerbi.visuals.SubSelectionStylesType.Text);
+                bottom += ft + 5;
+            }
+            if (leftT) {
+                const cy = top + (H - top - bottom) / 2, bx = ft + 2;
+                const t = this.el("text", { x: bx, y: cy, "text-anchor": "middle", "font-size": ft, "font-family": FONT_STACK, "font-weight": 600,
+                    transform: `rotate(-90 ${bx} ${cy.toFixed(1)})`, fill: hc.on ? hc.fg : this.inkDim() }, tg);
+                t.textContent = this.fit(leftT, ft, H - top - bottom - 8);
+                this.subSelectable(t, vertical ? "valueAxis" : "categoryAxis", this.t(vertical ? "Obj_valueAxis" : "Obj_categoryAxis", vertical ? "Value axis" : "Category axis"), powerbi.visuals.SubSelectionStylesType.Text);
+                left = ft + 7;
+            }
+        }
+
+        // Escala común a todos los paneles.
+        const lcolsAll: LCol[] = [];
+        all.forEach(cs => cs.forEach(c => lcolsAll.push(this.toLCol(c.cells, c.col))));
+        const ext = dataExtent(mode, lcolsAll);
+
+        // Rejilla de paneles
+        const gap = panels.length > 1 ? clamp(s.smGap, 0, 60) : 0;
+        const plotW = W - right - left, plotH = H - top - bottom;
+        const autoCols = Math.max(1, Math.round(Math.sqrt(panels.length * (plotW / Math.max(1, plotH)))));
+        const cols = panels.length === 1 ? 1 : Math.min(panels.length, s.smCols > 0 ? Math.round(s.smCols) : autoCols);
+        const rows = Math.ceil(panels.length / cols);
+        const cellW = (plotW - gap * (cols - 1)) / cols, cellH = (plotH - gap * (rows - 1)) / rows;
+        const along = vertical ? cellH : cellW;
+        const nice = mode === "percent" ? { lo: 0, hi: 1, ticks: [0, 0.25, 0.5, 0.75, 1] } : niceScale(ext[0], ext[1], clamp(Math.floor(along / 55), 2, 8));
+        const dom: [number, number] = [nice.lo, nice.hi];
+        const excluded = { n: 0, sum: 0 };
+        panels.forEach((panel, pi) => {
+            const x0 = left + (pi % cols) * (cellW + gap), y0 = top + Math.floor(pi / cols) * (cellH + gap);
+            const g = this.el("g", { transform: `translate(${x0.toFixed(1)},${y0.toFixed(1)})` }, this.svg);
+            let tH = 0;
+            if (panel !== null) {
+                if ((s.smBackground && !hc.on) || s.smBorder) {
+                    this.el("rect", { x: 0.5, y: 0.5, width: Math.max(0, cellW - 1), height: Math.max(0, cellH - 1), rx: 2,
+                        fill: s.smBackground && !hc.on ? s.smBackground : "none", stroke: s.smBorder ? (hc.on ? hc.fg : s.smBorderColor) : "none" }, g);
+                }
+                const center = s.smTitleAlign === "center";
+                const t = this.el("text", { x: center ? cellW / 2 : 6, y: F.sm + 3, "text-anchor": center ? "middle" : "start", "font-size": F.sm, "font-family": FONT_STACK,
+                    "font-weight": s.smTitleBold ? 600 : 400, fill: hc.on ? hc.fg : s.smTitleColor }, g);
+                t.textContent = this.fit(panel, F.sm, cellW - 12);
+                tH = F.sm + 7;
+            }
+            const pg = this.el("g", { transform: `translate(0,${tH})` }, g);
+            const r = this.drawPanel(pg, pi, all[pi], s, F, cellW, cellH - tH, dom, nice.ticks, hc, tiny || cellW < 200 || cellH - tH < 140);
+            excluded.n += r.excluded; excluded.sum += r.excludedSum;
+        });
+        if (mode === "percent" && excluded.n)
+            this.drawNotes.push(this.t("UI_Excluded", "Excluded: {0} negative values ({1})").replace("{0}", String(excluded.n)).replace("{1}", this.fmtShort(excluded.sum, this.valueFormat)));
+    }
+
+    private toLCol(cells: MCell[], col: string): LCol {
+        return { col, cells: cells.map(c => ({ key: c.key, value: c.value, pos: c.pos, neg: c.neg, hl: this.model.hasHl ? c.hl : null, slot: this.seriesByKey.get(c.ser)?.slot ?? 0 })) };
+    }
+
+    /** Texto del total de una columna (neto con marca «net» si tiene negativos). */
+    private totalText(cg: ColGeom, cells: MCell[]): { main: string; pos?: string; neg?: string } {
+        const fmt = this.commonFmt(cells);
+        const hasNeg = cg.neg < 0;
+        if (this.s.totalShows === "posneg" && hasNeg && this.mode !== "clustered")
+            return { main: "", pos: cg.pos > 0 ? "+" + this.fmtShort(cg.pos, fmt) : "", neg: this.fmtShort(cg.neg, fmt) };
+        const v = this.fmtShort(cg.net, fmt);
+        return { main: hasNeg ? this.t("UI_NetTotal", "{0} net").replace("{0}", v) : v };
+    }
+
+    private commonFmt(cells: MCell[]): string | undefined {
+        let f: string | undefined | null;
+        for (const c of cells) {
+            const x = this.cellFmt(c) ?? "";
+            if (f === undefined) f = x; else if (f !== x) return this.valueFormat;
+        }
+        return f || this.valueFormat;
+    }
+
+    /**
+     * Un panel: ejes, segmentos, etiquetas y totales. Se reserva primero el área de dibujo; las etiquetas se retiran
+     * por cabida (completo → el más corto → nada; nunca «…»), los totales los últimos.
+     */
+    private drawPanel(g: SVGGElement, pi: number, pcols: { col: string; cells: MCell[] }[], s: Settings, F: Fonts, W: number, H: number,
+        dom: [number, number], ticks: number[], hc: HC, small: boolean): { excluded: number; excludedSum: number } {
+        const res = { excluded: 0, excludedSum: 0 };
+        if (!pcols.length || W < 20 || H < 20) return res;
+        const model = this.model;
+        const mode = this.mode, vertical = this.vertical();
+        const lcols = pcols.map(c => this.toLCol(c.cells, c.col));
+        const labelOf = (c: string) => model.colLabel.get(c) ?? c;
+        const showVA = s.valueAxis && !small;
+        const showCA = s.catAxis;
+        const totalsOn = s.totals && (mode !== "clustered" || s.totalsClustered);
+        const tickTxt = (v: number) => mode === "percent" ? this.pct(v) : this.fmtTick(v, dom, ticks.length > 1 ? ticks[1] - ticks[0] : 1);
+        const tickLabels = ticks.map(tickTxt);
+        const n = pcols.length;
+
+        // Totales (texto) antes de los márgenes: miden lo que necesitan.
+        const preGeom = layout(mode, vertical, lcols, { x: 0, y: 0, w: 100, h: 100 }, dom, 0.3, Math.max(1, this.series.length));
+        const totals = preGeom.map((cg, i) => this.totalText(cg, pcols[i].cells));
+        const totW = totalsOn ? Math.max(0, ...totals.map(t => Math.max(this.tw(t.main || "", F.tot, F.fTot, s.totalsBold), this.tw(t.pos || "", F.tot, F.fTot, s.totalsBold), this.tw(t.neg || "", F.tot, F.fTot, s.totalsBold)))) : 0;
+        const anyNegEnd = mode === "stacked" && totalsOn && preGeom.some(cg => (cg.net < 0 && s.totalShows !== "posneg") || (s.totalShows === "posneg" && cg.neg < 0));
+        const sigma = mode === "clustered" && s.totals && s.totalsClustered && this.series.length > 1;
+
+        // Márgenes
+        let mL = 2, mR = 4, mT = 3, mB = 2;
+        const catLabels = pcols.map(c => labelOf(c.col));
+        const maxCat = showCA ? Math.max(0, ...catLabels.map(l => this.tw(l, F.ca, F.fCa))) : 0;
+        let rotate = false, kStep = 1;
+        if (vertical) {
+            if (showVA) mL += Math.min(W * 0.25, Math.max(...tickLabels.map(l => this.tw(l, F.va, F.fVa))) + 6);
+            const step = (W - mL - mR) / n;
+            if (showCA) {
+                if (maxCat <= step - 3) mB += F.ca + 6;
+                else {
+                    rotate = true;
+                    kStep = Math.max(1, Math.ceil(F.ca * 1.35 / Math.max(1, step)));
+                    mB += Math.min(H * 0.28, maxCat * 0.71 + F.ca) + 4;
+                }
+            }
+            if (sigma) mB += F.tot + 9;
+            mT = totalsOn && mode !== "clustered" ? F.tot + 6 : (showVA ? F.va * 0.6 + 2 : 3);
+            if (sigma) mT = Math.max(mT, 3);
+        } else {
+            if (showCA) mL += Math.min(W * 0.3, maxCat + 8);
+            if (showVA) mB += F.va + 6;
+            if (totalsOn && mode !== "clustered") mR += Math.min(W * 0.25, totW + 6);
+            if (sigma) mR += Math.min(W * 0.2, totW + this.tw("Σ ", F.tot, F.fTot) + 12);
+            mT = showVA ? 3 : 2;
+            const step = (H - mT - mB) / n;
+            kStep = Math.max(1, Math.ceil(F.ca * 1.15 / Math.max(1, step)));
+        }
+        const plot: Rect = { x: mL, y: mT, w: Math.max(10, W - mL - mR), h: Math.max(10, H - mT - mB) };
+        // Sitio para el total bajo los negativos (o a su izquierda en barras), dentro del área del gráfico.
+        const vr: Rect = { ...plot };
+        if (anyNegEnd) {
+            if (vertical) vr.h = Math.max(10, vr.h - (F.tot + 5));
+            else { const d = Math.min(plot.w * 0.25, totW + 6); vr.x += d; vr.w = Math.max(10, vr.w - d); }
+        }
+        const gapFrac = mode === "clustered" ? Math.max(0.15, clamp(s.gap, 0, 90) / 100) : clamp(s.gap, 0, 90) / 100;
+        const geom = layout(mode, vertical, lcols, vr, dom, gapFrac, Math.max(1, this.series.length));
+
+        // Rejilla, eje de valores y línea del cero
+        const ax = this.el("g", { class: "tcsc-axis", "aria-hidden": "true" }, g);
+        this.subSelectable(ax, "valueAxis", this.t("Obj_valueAxis", "Value axis"), powerbi.visuals.SubSelectionStylesType.Text);
+        const gridCol = hc.on ? hc.fg : (this.look()?.grid ?? "#E6E4E0");
+        ticks.forEach((tv, k) => {
+            const p = valueToPx(tv, dom, vr, vertical);
+            if (s.gridlines && tv !== 0) {
+                this.el("line", vertical ? { x1: plot.x, x2: plot.x + plot.w, y1: p, y2: p } : { x1: p, x2: p, y1: plot.y, y2: plot.y + plot.h },
+                    ax).setAttribute("style", `stroke:${gridCol};stroke-width:1;${hc.on ? "stroke-dasharray:2 3" : ""}`);
+            }
+            if (showVA) {
+                const t = this.el("text", vertical
+                    ? { x: plot.x - 4, y: p + F.va * 0.35, "text-anchor": "end", "font-size": F.va, "font-family": F.fVa, fill: hc.on ? hc.fg : s.valueAxisColor }
+                    : { x: p, y: plot.y + plot.h + F.va + 2, "text-anchor": k === 0 && p - vr.x < 20 ? "start" : "middle", "font-size": F.va, "font-family": F.fVa, fill: hc.on ? hc.fg : s.valueAxisColor }, ax);
+                t.textContent = tickLabels[k];
+            }
+        });
+
+        // Segmentos
+        const cellsG = this.el("g", { class: "tcsc-cells" }, g);
+        this.subSelectable(cellsG, "series", this.t("Obj_series", "Series"), powerbi.visuals.SubSelectionStylesType.Shape);
+        const labelsG = this.el("g", { class: "tcsc-labels", "pointer-events": "none" }, g);
+        this.subSelectable(labelsG, "labels", this.t("Obj_labels", "Data labels"), powerbi.visuals.SubSelectionStylesType.Text);
+        const totG = this.el("g", { class: "tcsc-totals" }, g);
+        this.subSelectable(totG, "totals", this.t("Obj_totals", "Totals"), powerbi.visuals.SubSelectionStylesType.Text);
+        const catG = this.el("g", { class: "tcsc-catlabels" }, g);
+        this.subSelectable(catG, "categoryAxis", this.t("Obj_categoryAxis", "Category axis"), powerbi.visuals.SubSelectionStylesType.Text);
+        const content = s.labelContent === "auto" ? (mode === "percent" ? "percent" : "value") : s.labelContent;
+        const labelsOn = s.labels && !small;
+        const hideBelow = clamp(s.labelHideBelow, 0, 100) / 100;
+        const bw = clamp(s.borderWidth, 0, 6);
+        const hlOn = model.hasHl;
+
+        geom.forEach((cg, ci) => {
+            res.excluded += cg.excluded; res.excludedSum += cg.excludedSum;
+            const colCells = pcols[ci].cells;
+            if (!cg.segs.length) {
+                // Columna en blanco: hueco con «—».
+                const t = this.el("text", vertical ? { x: cg.b0 + cg.bw / 2, y: cg.zero - 3, "text-anchor": "middle" } : { x: cg.zero + 3, y: cg.b0 + cg.bw / 2 + F.lab * 0.35 },
+                    labelsG);
+                t.setAttribute("font-size", String(F.lab)); t.setAttribute("fill", hc.on ? hc.fg : this.inkDim());
+                t.textContent = "—";
+            }
+            cg.segs.forEach((sg, si) => {
+                const cell = this.cells.get(sg.key);
+                const se = cell ? this.seriesByKey.get(cell.ser) : undefined;
+                if (!cell || !se) return;
+                const cgEl = this.el("g", { "data-pt": cell.key, "data-pi": pi, "data-ci": ci, "data-si": si, role: "option", tabindex: "-1", class: "tcsc-pt" }, cellsG);
+                const fill = this.fillOf(se, hc);
+                const r = { x: sg.x.toFixed(2), y: sg.y.toFixed(2), width: Math.max(0, sg.w).toFixed(2), height: Math.max(0, sg.h).toFixed(2) };
+                const baseOp = hlOn ? 0.35 : 1;
+                this.el("rect", { ...r, fill, class: "tcsc-hit", "fill-opacity": hc.on ? 1 : baseOp,
+                    stroke: hc.on ? hc.fg : (bw > 0 && mode !== "clustered" ? s.borderColor : "none"), "stroke-width": hc.on ? 1 : bw }, cgEl);
+                const pat = this.patternOf(se, fill, s, hc);
+                if (pat) this.el("rect", { ...r, fill: pat, "pointer-events": "none" }, cgEl);
+                if (hlOn) {
+                    const hr = highlightRect(sg, vertical);
+                    if (hr && hr.w > 0 && hr.h > 0) this.el("rect", { x: hr.x.toFixed(2), y: hr.y.toFixed(2), width: hr.w.toFixed(2), height: hr.h.toFixed(2),
+                        fill, "pointer-events": "none", stroke: hc.on ? hc.fg : "none" }, cgEl);
+                }
+                const total = this.totalText(cg, colCells).main || this.fmtShort(cg.net, this.valueFormat);
+                const aria = `${labelOf(cg.col)}, ${se.name}, ${this.fmtFull(cell.value, this.cellFmt(cell))}` +
+                    (sg.share !== null ? `, ${this.t("UI_PctOfColumn", "{0} of column").replace("{0}", this.pct(sg.share, 1))}` : "") +
+                    `, ${this.t("UI_Total", "total")} ${total}`;
+                cgEl.setAttribute("aria-label", aria);
+                this.wire(cgEl, cell, aria);
+
+                // Etiqueta del segmento: regla de cabida, nunca «…» ni fuera de la pila.
+                if (!labelsOn || !sg.value || sg.weight < hideBelow) return;
+                const vtxt = this.fmtShort(sg.value, this.cellFmt(cell));
+                const ptxt = sg.share !== null ? this.pct(sg.share, s.labelPctDecimals) : "";
+                let cands: string[];
+                if (content === "percent") cands = ptxt ? [ptxt] : [vtxt];
+                else if (content === "both") cands = ptxt ? [vtxt + " · " + ptxt, vtxt.length <= ptxt.length ? vtxt : ptxt] : [vtxt];
+                else cands = [vtxt];
+                const fl2 = F.lab;
+                const under = hc.on ? hc.bg : (hlOn ? lerpColor(this.pageBg(), fill, 0.35) : fill);
+                const ink = hc.on ? hc.fg : readableInk(s.labelColor, under);
+                if (mode === "clustered") {
+                    // Barra suelta: la etiqueta va en el extremo, por fuera si hay sitio dentro del panel.
+                    const txt = cands.find(c => this.tw(c, fl2, F.fLab, s.labelBold) + 2 <= (vertical ? sg.w + 2 : W)) || "";
+                    if (!txt) return;
+                    const twd = this.tw(txt, fl2, F.fLab, s.labelBold);
+                    let x: number, y: number, anchor = "middle";
+                    if (vertical) {
+                        x = sg.x + sg.w / 2;
+                        y = sg.neg ? sg.y + sg.h + fl2 + 1 : sg.y - 3;
+                        if (y - fl2 < plot.y - 2 || y > plot.y + plot.h + fl2) return;
+                    } else {
+                        y = sg.y + sg.h / 2 + fl2 * 0.35;
+                        if (sg.h < fl2 * 0.9) return;
+                        if (sg.neg) { x = sg.x - 3; anchor = "end"; if (x - twd < plot.x) return; }
+                        else { x = sg.x + sg.w + 3; anchor = "start"; if (x + twd > plot.x + plot.w + mR) return; }
+                    }
+                    const t = this.el("text", { x, y, "text-anchor": anchor, "font-size": fl2, "font-family": F.fLab, "font-weight": s.labelBold ? 600 : 400,
+                        fill: hc.on ? hc.fg : readableInk(s.labelColor, this.pageBg()) }, labelsG);
+                    t.textContent = txt;
+                    return;
+                }
+                const txt = cands.find(c => this.tw(c, fl2, F.fLab, s.labelBold) + 4 <= sg.w && fl2 + 2 <= sg.h) || "";
+                if (!txt) return;
+                const t = this.el("text", { x: sg.x + sg.w / 2, y: sg.y + sg.h / 2 + fl2 * 0.35, "text-anchor": "middle", "font-size": fl2, "font-family": F.fLab,
+                    "font-weight": s.labelBold ? 600 : 400, fill: ink }, labelsG);
+                if (pat) { t.setAttribute("stroke", under); t.setAttribute("stroke-width", "3"); t.setAttribute("paint-order", "stroke"); t.setAttribute("stroke-linejoin", "round"); }
+                t.textContent = txt;
+            });
+
+            // Marca del neto: columna con positivos y negativos (Stacked).
+            if (mode === "stacked" && cg.neg < 0 && cg.pos > 0) {
+                // Dos muescas por fuera de la barra, a la altura del neto: no tapan las etiquetas de los segmentos.
+                const k = Math.max(3, Math.min(7, (cg.step - cg.bw) / 2 - 1));
+                const st = `stroke:${hc.on ? hc.fg : this.inkMain()};stroke-width:2;pointer-events:none`;
+                for (const [a, b] of [[cg.b0 - k, cg.b0], [cg.b0 + cg.bw, cg.b0 + cg.bw + k]]) {
+                    this.el("line", vertical ? { x1: a, x2: b, y1: cg.netAt, y2: cg.netAt } : { x1: cg.netAt, x2: cg.netAt, y1: a, y2: b }, totG).setAttribute("style", st);
+                }
+            }
+        });
+
+        // Línea del cero (encima de los segmentos)
+        if (dom[0] < 0 || mode !== "percent") {
+            const z = valueToPx(0, dom, vr, vertical);
+            this.el("line", vertical ? { x1: plot.x, x2: plot.x + plot.w, y1: z, y2: z } : { x1: z, x2: z, y1: plot.y, y2: plot.y + plot.h }, ax)
+                .setAttribute("style", `stroke:${hc.on ? hc.fg : (this.look()?.axis ?? "#A19F9D")};stroke-width:1`);
+            g.appendChild(ax.lastChild as Element);
+        }
+
+        // Totales: siempre (SPEC §2). Si no caben todos, primero, último y máximo; por debajo de 200×140, solo esos.
+        if (totalsOn && mode !== "clustered") {
+            const pick = (idx: number[]) => new Set(idx);
+            const fitsAll = geom.every((cg, i) => {
+                const w = Math.max(this.tw(totals[i].main || "", F.tot, F.fTot, s.totalsBold), this.tw(totals[i].pos || "", F.tot, F.fTot, s.totalsBold), this.tw(totals[i].neg || "", F.tot, F.fTot, s.totalsBold));
+                return vertical ? w <= cg.step - 2 : F.tot <= cg.step + 1;
+            });
+            let show: Set<number>;
+            if (fitsAll && !small) show = pick(geom.map((_, i) => i));
+            else {
+                let mx = 0;
+                geom.forEach((cg, i) => { if (Math.abs(cg.net) > Math.abs(geom[mx].net)) mx = i; });
+                show = pick([0, geom.length - 1, mx]);
+            }
+            const tcol = hc.on ? hc.fg : (s.totalsColor || this.inkMain());
+            const dim = mode === "percent";
+            const placed: { a: number; b: number; i: number }[] = [];
+            geom.forEach((cg, i) => {
+                if (!show.has(i)) return;
+                const T = totals[i];
+                const put = (txt: string, at: number, after: boolean) => {
+                    if (!txt) return;
+                    const w = this.tw(txt, F.tot, F.fTot, s.totalsBold);
+                    let x: number, y: number, anchor: string;
+                    if (vertical) { x = cg.b0 + cg.bw / 2; y = after ? at + F.tot + 2 : at - 4; anchor = "middle"; }
+                    else { y = cg.b0 + cg.bw / 2 + F.tot * 0.35; x = after ? at - 4 : at + 4; anchor = after ? "end" : "start"; }
+                    // Sin pisar otro total (subconjunto en paneles estrechos)
+                    const a = vertical ? x - w / 2 : y - F.tot, b = vertical ? x + w / 2 : y;
+                    if (placed.some(p => p.i !== i && a < p.b + 2 && b > p.a - 2)) return;
+                    placed.push({ a, b, i });
+                    const t = this.el("text", { x, y, "text-anchor": anchor, "font-size": F.tot, "font-family": F.fTot, "font-weight": s.totalsBold ? 600 : 400,
+                        fill: tcol, "data-col": cg.col, cursor: "pointer", class: "tcsc-total" }, totG);
+                    if (dim && !hc.on) t.setAttribute("fill-opacity", "0.7");
+                    t.textContent = txt;
+                    t.addEventListener("click", (e) => {
+                        if (this.formatMode) return;
+                        e.stopPropagation();
+                        this.selectKeys(pcols[i].cells.map(c => c.key), (e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey);
+                    });
+                };
+                if (mode === "percent") put(T.main, cg.posEnd, false);
+                else if (T.pos !== undefined || T.neg !== undefined) { put(T.pos || "", cg.posEnd, false); put(T.neg || "", cg.negEnd, true); }
+                else if (cg.net < 0) put(T.main, cg.negEnd, true);
+                else put(T.main, cg.posEnd, false);
+            });
+        }
+
+        // Clustered: total del grupo opcional, corchete fino bajo el eje («Σ 4,2 M»).
+        if (sigma) {
+            const tcol = hc.on ? hc.fg : (s.totalsColor || this.inkMain());
+            geom.forEach((cg, i) => {
+                const txt = "Σ " + (totals[i].main || "");
+                const w = this.tw(txt, F.tot, F.fTot, s.totalsBold);
+                if (vertical) {
+                    if (w > cg.step - 2 && geom.length > 1) return;
+                    const yb = H - F.tot - 6;
+                    this.el("path", { d: `M${cg.b0},${yb - 4}V${yb}H${cg.b0 + cg.bw}V${yb - 4}`, fill: "none", stroke: tcol, "stroke-width": 1, "stroke-opacity": 0.6 }, totG);
+                    const t = this.el("text", { x: cg.b0 + cg.bw / 2, y: yb + F.tot + 1, "text-anchor": "middle", "font-size": F.tot, "font-family": F.fTot, "font-weight": s.totalsBold ? 600 : 400, fill: tcol }, totG);
+                    t.textContent = txt;
+                } else {
+                    if (F.tot > cg.step + 1) return;
+                    const xb = plot.x + plot.w + 6;
+                    this.el("path", { d: `M${xb - 4},${cg.b0}H${xb}V${cg.b0 + cg.bw}H${xb - 4}`, fill: "none", stroke: tcol, "stroke-width": 1, "stroke-opacity": 0.6 }, totG);
+                    const t = this.el("text", { x: xb + 4, y: cg.b0 + cg.bw / 2 + F.tot * 0.35, "font-size": F.tot, "font-family": F.fTot, "font-weight": s.totalsBold ? 600 : 400, fill: tcol }, totG);
+                    t.textContent = txt;
+                }
+            });
+        }
+
+        // Etiquetas de categoría (clic = la columna entera de este panel)
+        if (showCA) {
+            const ccol = hc.on ? hc.fg : s.catAxisColor;
+            geom.forEach((cg, i) => {
+                if (i % kStep !== 0) return;
+                const full = catLabels[i];
+                let t: SVGTextElement;
+                if (vertical) {
+                    const yb = plot.y + plot.h + 3;
+                    if (!rotate) {
+                        t = this.el("text", { x: cg.b0 + cg.bw / 2, y: yb + F.ca * 0.9, "text-anchor": "middle", "font-size": F.ca, "font-family": F.fCa, fill: ccol }, catG);
+                        t.textContent = full;
+                    } else {
+                        const cx = cg.b0 + cg.bw / 2;
+                        const maxL = Math.min((mB - 6 - (sigma ? F.tot + 9 : 0)) / 0.71, Math.max(0, cx - F.ca * 0.6) / 0.71);
+                        t = this.el("text", { x: cx, y: yb + F.ca * 0.6, "text-anchor": "end", "font-size": F.ca, "font-family": F.fCa, fill: ccol,
+                            transform: `rotate(-45 ${cx.toFixed(1)} ${(yb + F.ca * 0.6).toFixed(1)})` }, catG);
+                        t.textContent = this.fit(full, F.ca, Math.max(10, maxL), F.fCa);
+                    }
+                } else {
+                    t = this.el("text", { x: plot.x - 6, y: cg.b0 + cg.bw / 2 + F.ca * 0.35, "text-anchor": "end", "font-size": F.ca, "font-family": F.fCa, fill: ccol }, catG);
+                    t.textContent = this.fit(full, F.ca, Math.max(10, mL - 10), F.fCa);
+                }
+                t.setAttribute("data-col", cg.col);
+                t.setAttribute("cursor", "pointer");
+                if (t.textContent !== full) this.el("title", {}, t).textContent = full;
+                t.addEventListener("click", (e) => {
+                    if (this.formatMode) return;
+                    e.stopPropagation();
+                    this.selectKeys(pcols[i].cells.map(c => c.key), (e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey);
+                });
+            });
+        }
+        return res;
+    }
+
+    // ── Notas al pie ──────────────────────────────────────────────────────────
+
+    /** Notas que no dependen del dibujo. */
+    private preNotes(): string[] {
+        const msgs: string[] = [];
+        const m = this.model;
+        if (!m) return msgs;
+        const mode = this.mode;
+        if (this.truncatedAt) {
+            msgs.push(m.hidden
+                ? this.t("UI_OthersIncomplete", "Showing {0} of {1} series from the first {2} rows; Others is incomplete.").replace("{0}", String(m.series.length - 1)).replace("{1}", String(m.allSeries)).replace("{2}", String(this.truncatedAt))
+                : this.t("UI_RowsPartial", "Power BI sent only the first {0} rows.").replace("{0}", String(this.truncatedAt)));
+        }
+        if (mode === "clustered" && this.series.length <= 1) msgs.push(this.t("UI_ClusteredNeeds", "Clustered needs a Legend or several measures."));
+        if (m.mixedFormats && mode !== "clustered") msgs.push(this.t("UI_MixedFormats", "The stacked measures have different formats: Clustered compares them better."));
+        if (this.localKeys) msgs.push(this.t("UI_LocalSel", "Too many rows to filter other visuals ({0}): the selection only shows here.").replace("{0}", String(this.localRows)));
+        const wanted = this.attemptedPro();
+        if (!this.proActive && wanted.length && !this.isEditing())
+            msgs.push(this.t("UI_ReadingFree", "Pro features not applied in reading view:") + " " + wanted.map(w => w.label).join(", "));
+        if (this.isEditing() && !this.formatMode) {
+            if (this.series.length <= 1 && !this.roleBound("series")) msgs.push(mode === "percent"
+                ? this.t("UI_HintPercent", "Every column is 100%: add a field to Legend to see the mix.")
+                : this.t("UI_HintLegend", "Add a field to Legend to see the mix."));
+        }
+        return msgs;
+    }
+
+    private setNote(msgs: string[]): void {
+        this.noteEl.style.display = msgs.length ? "block" : "none";
+        this.noteEl.textContent = msgs.join(" · ");
+        this.noteEl.title = msgs.join("\n");
+        this.noteEl.style.fontSize = this.fz(TEXT_DEFAULTS.note) + "px"; // tipografia: px (fz devuelve px desde pt)
+        const hc = this.hc();
+        this.noteEl.style.color = hc.on ? hc.fg : this.inkDim();
+    }
+
+    /** Marca "Pro preview" común a la cartera: solo editando y sin licencia. */
+    private renderWatermark(W: number, H: number): void {
+        const wanted = this.isPreview() ? this.attemptedPro() : [];
+        const hc = this.hc();
+        renderProWatermark(this.watermarkEl, wanted.length ? {
+            width: W, height: H, title: this.t("UI_ProPreview", "Pro preview"), features: wanted.map(x => x.label),
+            highContrast: hc.on ? { foreground: hc.fg, background: hc.bg } : null,
+        } : null);
+    }
+
+    /** Icono de aviso de la cabecera: filas que Power BI no ha entregado. */
+    private warnings(): void {
+        const host: any = this.host;
+        if (typeof host.displayWarningIcon !== "function") return;
+        if (this.truncatedAt) {
+            host.displayWarningIcon(this.t("UI_WarnTitle", "Stacked chart"),
+                this.t("UI_WarnRows", "Power BI sent only part of the rows: the chart reflects the rows received.") + " (" + this.truncatedAt + ")");
+        } else if (typeof host.hideWarningIcon === "function") host.hideWarningIcon();
+    }
+
+    // ── Interacción ───────────────────────────────────────────────────────────
+
+    private wire(g: SVGGElement, cell: Cell, aria: string): void {
+        g.addEventListener("click", (e) => {
+            if (this.formatMode) return;
+            e.stopPropagation();
+            this.keyboardNav = false;
+            this.selectKeys([cell.key], e.ctrlKey || e.metaKey);
+        });
+        g.addEventListener("contextmenu", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (!this.canInteract) return;
+            this.selectionManager.showContextMenu(this.menuId(cell), { x: e.clientX, y: e.clientY });
+        });
+        g.addEventListener("mousemove", (e) => this.showTooltip(cell, e.clientX, e.clientY));
+        g.addEventListener("mouseleave", () => this.host.tooltipService.hide({ immediately: false, isTouchEvent: false }));
+        g.addEventListener("focus", () => {
+            const r = g.getBoundingClientRect();
+            this.showTooltip(cell, r.left + r.width / 2, r.top);
+            this.liveEl.textContent = aria;
+        });
+        g.addEventListener("blur", () => this.host.tooltipService.hide({ immediately: true, isTouchEvent: false }));
+        g.addEventListener("keydown", (e: KeyboardEvent) => this.onKey(e, g, cell));
+    }
+
+    /** Teclado: una parada de Tab; ←/→ columnas, ↑/↓ segmentos; Enter selecciona, Ctrl+Enter suma, Shift+F10 menú. */
+    private onKey(e: KeyboardEvent, g: SVGGElement, cell: Cell): void {
+        this.keyboardNav = true;
+        const pi = g.getAttribute("data-pi"), ci = Number(g.getAttribute("data-ci")), si = Number(g.getAttribute("data-si"));
+        const inPanel = Array.from(this.svg.querySelectorAll<SVGGElement>(`g[data-pt][data-pi="${pi}"]`));
+        const go = (target: SVGGElement | undefined) => {
+            if (!target) return;
+            this.svg.querySelectorAll<SVGGElement>("g[data-pt]").forEach(x => x.setAttribute("tabindex", x === target ? "0" : "-1"));
+            this.focusKey = target.getAttribute("data-pt") || "";
+            target.focus();
+        };
+        const colOf = (c: number) => inPanel.filter(x => Number(x.getAttribute("data-ci")) === c);
+        const cols = Array.from(new Set(inPanel.map(x => Number(x.getAttribute("data-ci"))))).sort((a, b) => a - b);
+        let handled = true;
+        switch (e.key) {
+            case "ArrowRight": case "ArrowLeft": {
+                const k = cols.indexOf(ci) + (e.key === "ArrowRight" ? 1 : -1);
+                const target = colOf(cols[(k + cols.length) % cols.length]);
+                go(target[Math.min(si, target.length - 1)]);
+                break;
+            }
+            case "ArrowUp": case "ArrowDown": {
+                const here = colOf(ci);
+                const k = here.findIndex(x => Number(x.getAttribute("data-si")) === si) + (e.key === "ArrowUp" ? 1 : -1);
+                go(here[(k + here.length) % here.length]);
+                break;
+            }
+            case "Home": go(inPanel[0]); break;
+            case "End": go(inPanel[inPanel.length - 1]); break;
+            case "Enter": case " ": this.selectKeys([cell.key], e.ctrlKey || e.metaKey); break;
+            case "Escape": if (this.canInteract) { this.localKeys = null; this.selectionManager.clear().then(() => this.paint()); } break;
+            case "F10": case "ContextMenu": {
+                if (e.key === "F10" && !e.shiftKey) { handled = false; break; }
+                const r = g.getBoundingClientRect();
+                if (this.canInteract) this.selectionManager.showContextMenu(this.menuId(cell), { x: r.left + r.width / 2, y: r.top });
+                break;
+            }
+            default: handled = false;
+        }
+        if (handled) { e.preventDefault(); e.stopPropagation(); }
+    }
+
+    /** Celdas seleccionadas: la selección local (por encima del tope), la de Power BI o la de un marcador. */
+    private selectedCells(): Set<string> {
+        if (this.localKeys) return new Set(this.localKeys);
+        const own = this.selectionManager.getSelectionIds() as ISelectionId[];
+        const sel = own.length ? own : this.restoredIds;
+        const out = new Set<string>();
+        for (const id of sel) {
+            // Una marca queda seleccionada si CUALQUIERA de sus filas lo está (nunca «Otros» como clave).
+            const ks = this.idToCells.get(this.keyOf(id));
+            if (ks) { ks.forEach(k => out.add(k)); continue; }
+            // Un marcador puede devolver la identidad con otra forma que la del clic: equals/includes en ambos sentidos.
+            const igual = (x: any) => !!(x?.equals?.(id) || (id as any)?.equals?.(x) || (id as any)?.includes?.(x, true) || x?.includes?.(id, true));
+            this.cells.forEach(c => { if (c.ids.some(igual)) out.add(c.key); });
+        }
+        return out;
+    }
+
+    /** Menú contextual: una celda con varias filas no se reduce a la primera; se abre sin dato. */
+    private menuId(cell: { ids: ISelectionId[] }): ISelectionId {
+        return cell.ids.length === 1 ? cell.ids[0] : ({} as ISelectionId);
+    }
+
+    /**
+     * Selección por celdas con TODAS sus identidades («Otros» junta muchas filas). Seleccionar una lista no alterna:
+     * la selección completa se calcula aquí y se pasa entera.
+     */
+    private selectKeys(keys: string[], add: boolean): void {
+        if (!this.canInteract || !keys.length) return;
+        const actual = this.selectedCells();
+        this.restoredIds = [];
+        let next: Set<string>;
+        if (add) {
+            next = new Set(actual);
+            const todos = keys.every(k => actual.has(k));
+            keys.forEach(k => todos ? next.delete(k) : next.add(k));
+        } else {
+            const mismo = actual.size === keys.length && keys.every(k => actual.has(k));
+            next = mismo ? new Set() : new Set(keys);
+        }
+        const ids: ISelectionId[] = [];
+        const seen = new Set<string>();
+        next.forEach(k => this.cells.get(k)?.ids.forEach(id => { const kk = this.keyOf(id); if (!seen.has(kk)) { seen.add(kk); ids.push(id); } }));
+        if (ids.length > MAX_IDS) {
+            // Por encima del tope no se llama a select(): nada hacia fuera (ni a los marcadores), con aviso.
+            this.localKeys = next;
+            this.localRows = ids.length;
+            this.selectionManager.clear().then(() => { this.setNote(this.preNotes().concat(this.drawNotes)); this.paint(); });
+            return;
+        }
+        const hadLocal = !!this.localKeys;
+        this.localKeys = null;
+        if (!ids.length) { this.selectionManager.clear().then(() => this.paint()); }
+        else {
+            // La lista ya es la selección completa: multi = false (con lista, select no alterna).
+            const multi = false;
+            this.selectionManager.select(ids, multi).then(() => this.paint());
+        }
+        if (hadLocal) this.setNote(this.preNotes().concat(this.drawNotes));
+    }
+
+    private showTooltip(cell: Cell, x: number, y: number): void {
+        const se = this.seriesByKey.get(cell.ser);
+        const m = this.model;
+        if (!se || !m) return;
+        const f = (v: number) => this.fmtFull(v, this.cellFmt(cell));
+        const items: powerbi.extensibility.VisualTooltipDataItem[] = [];
+        if (cell.panel !== null) items.push({ displayName: this.t("UI_Panel", "Panel"), value: cell.panel });
+        items.push({ displayName: this.axisName || this.t("Role_category", "Axis"), value: m.colLabel.get(cell.col) ?? cell.col });
+        items.push({ displayName: m.byMeasure ? this.t("UI_Measure", "Measure") : (this.legendName || this.t("Role_series", "Legend")), value: se.name, color: se.color } as any);
+        items.push({ displayName: m.byMeasure ? se.name : this.measureName, value: f(cell.value) });
+        // Columna de este panel: % solo si no tiene negativos (en 100 %, sobre los positivos).
+        let pos = 0, neg = 0;
+        this.cells.forEach(c => { if (c.panel === cell.panel && c.col === cell.col) { pos += c.pos; neg += c.neg; } });
+        if (cell.pos > 0 && (neg === 0 || this.mode === "percent") && pos > 0)
+            items.push({ displayName: this.t("UI_ShareOfColumn", "% of column"), value: this.pct(cell.pos / pos, 1) });
+        if (cell.neg < 0 && this.mode === "percent")
+            items.push({ displayName: this.t("UI_ExcludedOne", "Not drawn in 100%"), value: this.t("UI_NegativeValue", "negative value") });
+        items.push({ displayName: neg < 0 ? this.t("UI_ColumnNet", "Column total (net)") : this.t("UI_ColumnTotal", "Column total"), value: this.fmtFull(pos + neg, this.valueFormat) });
+        if (cell.members && cell.members.size) {
+            const top = Array.from(cell.members.entries()).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+            top.slice(0, 5).forEach(([nm, v]) => items.push({ displayName: "· " + nm, value: f(v) }));
+            if (top.length > 5) items.push({ displayName: this.t("UI_More", "+{0} more").replace("{0}", String(top.length - 5)), value: "" });
+        }
+        if (m.hasHl && cell.hl !== null) items.push({ displayName: this.t("UI_Highlighted", "Highlighted"), value: f(cell.hl) });
+        if (this.proActive && m.hasCmp) {
+            const cv = cell.cmp ?? 0;
+            items.push({ displayName: this.t("Role_comparison", "Compare with"), value: cell.cmp === null ? "—" : f(cv) });
+            // Compare 0 con valor > 0 = «new» (Desktop entrega 0, no ∅, para una serie nueva); al revés, «gone».
+            const status = cv === 0 && cell.value > 0 ? this.t("UI_New", "new") : cell.value === 0 && cv > 0 ? this.t("UI_Gone", "gone")
+                : (cell.value - cv >= 0 ? "+" : "") + this.fmtFull(cell.value - cv, this.cellFmt(cell));
+            items.push({ displayName: this.t("UI_Change", "Change"), value: status });
+        }
+        for (const tp of cell.tips) items.push({ displayName: tp.name, value: tp.value });
+        this.host.tooltipService.show({ dataItems: items, identities: cell.ids.length <= MAX_IDS ? cell.ids : [], coordinates: [x, y], isTouchEvent: false });
+    }
+
+    /**
+     * Repintado ligero de la selección (clic, marcador, teclado): solo atributos, sin rehacer el SVG y sin eventos de
+     * render. Nunca this.update().
+     */
+    private paint(): void {
+        const sysHc = !!(this.host.colorPalette as any)?.isHighContrast;
+        this.root.style.setProperty("--tcsc-focus", sysHc ? this.hc().sel : (this.s.a11yFocusColor || "#1F4E80"));
+        this.root.style.setProperty("--tcsc-focus-w", clamp(this.s.a11yFocusWidth, 1, 6) + "px");
+        if (!this.hasData) return;
+        const elegidos = this.selectedCells();
+        const has = elegidos.size > 0;
+        const seriesOn = new Set<string>();
+        elegidos.forEach(k => { const c = this.cells.get(k); if (c) seriesOn.add(c.ser); });
+        this.svg.querySelectorAll<SVGGElement>("g[data-pt]").forEach(g => {
+            const on = !has || elegidos.has(g.getAttribute("data-pt") || "");
+            g.setAttribute("opacity", on ? "1" : "0.3");
+            g.setAttribute("aria-selected", has && on ? "true" : "false");
+        });
+        this.svg.querySelectorAll<SVGGElement>("g[data-series]").forEach(g => {
+            g.setAttribute("opacity", !has || seriesOn.has(g.getAttribute("data-series") || "") ? "1" : "0.4");
+        });
+        const all = this.svg.querySelectorAll<SVGGElement>("g[data-pt]");
+        if (all.length && !this.svg.querySelector("g[data-pt][tabindex='0']")) {
+            const f = Array.from(all).find(g => g.getAttribute("data-pt") === this.focusKey) || all[0];
+            f.setAttribute("tabindex", "0");
+        }
+        if (this.keyboardNav) this.svg.querySelector<SVGGElement>("g[data-pt][tabindex='0']")?.focus();
+        const m = this.model;
+        this.svg.setAttribute("aria-label", this.t("UI_AriaChart", "Stacked chart") + ": " + (m?.columns.length ?? 0) + " " +
+            this.t("UI_AriaColumns", "columns") + ", " + this.series.length + " " + this.t("UI_AriaSeries", "series"));
+    }
+
+    // ── Pantalla de inicio y estados vacíos ───────────────────────────────────
+
+    /** Datos puestos pero ningún valor que dibujar. */
+    private emptyState(w: number, h: number): void {
+        this.svg.style.display = "none";
+        const el = this.landingEl;
+        while (el.firstChild) el.removeChild(el.firstChild);
+        el.className = "tcsc-landing tcsc-landing-s";
+        el.style.display = "flex";
+        const box = document.createElement("div");
+        box.className = "tcsc-l-box";
+        const p = document.createElement("p");
+        p.className = "tcsc-l-do";
+        p.textContent = this.t("UI_NoData", "No values to show with the current filters.");
+        if (this.hc().on) p.style.color = this.hc().fg;
+        box.appendChild(p);
+        el.appendChild(box);
+        void w; void h;
+    }
+
+    /** Qué es, cómo empezar en tres pasos (Axis, Values, Legend), ayuda y qué añade el Pro. Tres tamaños. */
+    private landing(w: number, h: number): void {
+        this.svg.style.display = "none";
+        const el = this.landingEl;
+        while (el.firstChild) el.removeChild(el.firstChild);
+        const size = (w >= 600 && h >= 340) ? "l" : (w >= 360 && h >= 220) ? "m" : "s";
+        el.className = "tcsc-landing tcsc-landing-" + size;
+        el.style.display = "flex";
+        const hc = this.hc();
+        const fg = hc.on ? hc.fg : "";
+        const mk = (tag: string, cls?: string, text?: string): HTMLElement => {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text !== undefined) n.textContent = text;
+            if (fg) n.style.color = fg;
+            return n;
+        };
+        const T = (k: string, d: string) => this.t(k, d);
+        const ax = T("Role_category", "Axis"), val = T("Role_values", "Values"), ser = T("Role_series", "Legend");
+        const box = mk("div", "tcsc-l-box");
+        el.appendChild(box);
+        const head = mk("div", "tcsc-l-head");
+        const img = document.createElement("img");
+        img.src = LANDING_ICON; img.alt = ""; img.className = "tcsc-l-icon";
+        head.appendChild(img);
+        const titles = mk("div");
+        titles.appendChild(mk("div", "tcsc-l-title", "Stacked Column & Bar Chart by TCViz"));
+        if (size !== "s") titles.appendChild(mk("div", "tcsc-l-tag", size === "l"
+            ? T("Landing_Tagline", "What is each total made of, and how does the mix change? Stacked, 100% and clustered, always with the totals.")
+            : T("Landing_TaglineShort", "What each total is made of.")));
+        head.appendChild(titles);
+        box.appendChild(head);
+        // Si ya hay algo puesto, se dice qué falta.
+        if (this.emptyReason === "axis" || this.emptyReason === "values") {
+            box.appendChild(mk("p", "tcsc-l-do", this.emptyReason === "axis"
+                ? T("Landing_NeedAxis", "Add a field to Axis to draw the columns.")
+                : T("Landing_NeedValues", "Add a measure to Values.")));
+        }
+        const link = (txt: string, url: string, cls: string): HTMLElement => {
+            const a = mk("a", cls) as HTMLAnchorElement;
+            a.href = url; a.tabIndex = 0; a.textContent = txt;
+            if (hc.on) { a.style.background = "transparent"; a.style.borderColor = fg; }
+            const open = (e: Event) => { e.preventDefault(); e.stopPropagation(); this.host.launchUrl(url); };
+            a.addEventListener("click", open);
+            a.addEventListener("keydown", (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") open(e); });
+            return a;
+        };
+        const links: [string, string, string][] = [[T("Landing_Guide", "Guide"), T("Landing_GuideSub", "support page"), URL_GUIDE]];
+        if (URL_PRODUCT) links.push([T("Landing_Product", "Product page"), "tcviz.com", URL_PRODUCT]);
+        if (URL_VIDEO) links.push([T("Landing_Video", "Video"), "YouTube", URL_VIDEO]);
+        if (size === "s") {
+            box.appendChild(mk("p", "tcsc-l-do", T("Landing_SmallStacked", "Add {ax}, {val} and {ser}.").replace("{ax}", ax).replace("{val}", val).replace("{ser}", ser)));
+            const row = mk("div", "tcsc-l-inline");
+            row.appendChild(link(links[0][0], links[0][2], "tcsc-l-a"));
+            box.appendChild(row);
+            return;
+        }
+        const L = size === "l";
+        const steps = mk("ol", "tcsc-l-steps");
+        const step = (n: number, well: string, txt: string) => {
+            const li = mk("li");
+            const num = mk("b", "tcsc-l-n", String(n));
+            if (hc.on) { num.style.background = fg; num.style.color = hc.bg; }
+            li.appendChild(num);
+            const sp = mk("span");
+            sp.appendChild(mk("strong", "tcsc-l-well", well));
+            sp.appendChild(document.createTextNode(" · " + txt));
+            li.appendChild(sp);
+            steps.appendChild(li);
+        };
+        step(1, ax, L ? T("Landing_S1", "the columns: month, region, product") : T("Landing_S1Short", "the columns"));
+        step(2, val, L ? T("Landing_S2", "sales, volume or units (several measures without a Legend)") : T("Landing_S2Short", "the measure"));
+        step(3, ser, L ? T("Landing_S3", "what each column is made of: channel, brand, segment") : T("Landing_S3Short", "the mix"));
+        if (L) {
+            const cols = mk("div", "tcsc-l-cols");
+            const c1 = mk("div");
+            c1.appendChild(mk("div", "tcsc-l-lbl", T("Landing_Start", "Start in 3 steps")));
+            c1.appendChild(steps);
+            const c2 = mk("div");
+            c2.appendChild(mk("div", "tcsc-l-lbl", T("Landing_Help", "Help")));
+            const list = mk("div", "tcsc-l-links");
+            for (const [txt, sub, url] of links) {
+                const a = link(txt, url, "tcsc-l-card");
+                a.appendChild(mk("small", "tcsc-l-sub", sub));
+                list.appendChild(a);
+            }
+            c2.appendChild(list);
+            cols.appendChild(c1); cols.appendChild(c2);
+            box.appendChild(cols);
+        } else {
+            box.appendChild(steps);
+            const row = mk("div", "tcsc-l-inline");
+            for (const l of links) row.appendChild(link(l[0], l[2], "tcsc-l-a"));
+            box.appendChild(row);
+        }
+        if (!this.isPro) {
+            const pro = mk("div", "tcsc-l-pro");
+            const chip = mk("span", "tcsc-l-chip", "Pro");
+            if (hc.on) { chip.style.background = "transparent"; chip.style.border = "1px solid " + fg; }
+            pro.appendChild(chip);
+            pro.appendChild(mk("span", undefined, L
+                ? T("Landing_ProStacked", "Small multiples with totals in every panel, the six collection styles and the change in mix against a prior period.")
+                : T("Landing_ProStackedShort", "Small multiples, styles and change in mix.")));
+            box.appendChild(pro);
+        }
+    }
+
+    // ── Asistente de configuración ────────────────────────────────────────────
+
+    /**
+     * Panel flotante mientras se edita: comprueba qué pozos están puestos y deja elegir estilo. persistProperties sale
+     * de un clic, nunca del callback de selección.
+     */
+    private renderGuide(): void {
+        const el = this.guideEl;
+        while (el.firstChild) el.removeChild(el.firstChild);
+        const vp = this.lastOptions?.viewport;
+        if (!this.isEditing() || this.formatMode || !this.s.guide || !this.canInteract || !vp || vp.width < 380 || vp.height < 260) return;
+        const hc = this.hc().on;
+        const azul = hc ? "#FFFF00" : "#2B6CB0";
+        const fg = hc ? "#FFFFFF" : "#252423";
+        const muted = hc ? "#FFFFFF" : "#605E5C";
+        el.style.display = "block";
+        el.style.background = hc ? "#000000" : "#FFFFFF";
+        el.style.borderColor = azul;
+        el.style.color = fg;
+        el.setAttribute("role", "dialog");
+        el.setAttribute("aria-label", this.t("Guide_Title", "Setup guide"));
+        el.onclick = (e) => e.stopPropagation();
+        el.onkeydown = (e) => e.stopPropagation();
+        const terminar = () => {
+            this.guideStep = 2;
+            this.host.persistProperties({ merge: [{ objectName: "style", selector: null as any, properties: { guide: false } }] });
+        };
+        const boton = (texto: string, principal: boolean, accion: () => void) => {
+            const b = document.createElement("button");
+            b.type = "button"; b.textContent = texto;
+            b.className = principal ? "tcsc-g-btn tcsc-g-main" : "tcsc-g-btn";
+            b.style.borderColor = azul;
+            b.style.background = principal ? azul : "transparent";
+            b.style.color = principal ? (hc ? "#000000" : "#FFFFFF") : azul;
+            b.addEventListener("click", accion);
+            return b;
+        };
+        const cab = document.createElement("div"); cab.className = "tcsc-g-head";
+        const paso = document.createElement("div");
+        paso.textContent = this.t("Guide_Step", "Setup · step {0} of 3").replace("{0}", String(this.guideStep));
+        paso.style.color = azul;
+        const cerrar = document.createElement("button");
+        cerrar.type = "button"; cerrar.textContent = "✕"; cerrar.className = "tcsc-g-close";
+        cerrar.title = this.t("Guide_Close", "Close the guide");
+        cerrar.setAttribute("aria-label", cerrar.title);
+        cerrar.style.color = muted;
+        cerrar.addEventListener("click", terminar);
+        cab.appendChild(paso); cab.appendChild(cerrar);
+        el.appendChild(cab);
+        const titulo = document.createElement("div"); titulo.className = "tcsc-g-title";
+        el.appendChild(titulo);
+        const pie = document.createElement("div"); pie.className = "tcsc-g-foot";
+        if (this.guideStep !== 3) {
+            titulo.textContent = this.t("Guide_Mix", "Read the mix");
+            const items: [boolean, string, string][] = [
+                [this.roleBound("series"), this.t("Role_series", "Legend"), this.t("Guide_SeriesWhy", "what each column is made of: channel, brand, segment")],
+                [this.roleBound("panel"), this.t("Role_panel", "Small multiples (Pro)"), this.t("Guide_PanelWhy2", "one chart per region or year, same scale and totals")],
+                [this.roleBound("comparison"), this.t("Role_comparison", "Compare with (Pro)"), this.t("Guide_CompWhy2", "the same measure for a prior period: the change in mix")],
+            ];
+            const lista = document.createElement("div"); lista.setAttribute("role", "list");
+            for (const [hecho, nombre, porque] of items) {
+                const f = document.createElement("div"); f.setAttribute("role", "listitem"); f.className = "tcsc-g-item";
+                const marca = document.createElement("span");
+                marca.textContent = hecho ? "✓" : "○";
+                marca.setAttribute("aria-label", hecho ? this.t("Guide_Done", "added") : this.t("Guide_Todo", "not added"));
+                marca.style.color = hecho ? (hc ? "#00FF00" : "#107C10") : muted;
+                const txt = document.createElement("span");
+                const b = document.createElement("b"); b.textContent = nombre;
+                txt.appendChild(b); txt.appendChild(document.createTextNode(" — " + porque));
+                txt.style.color = hecho ? muted : fg;
+                f.appendChild(marca); f.appendChild(txt);
+                lista.appendChild(f);
+            }
+            el.appendChild(lista);
+            const nota = document.createElement("div"); nota.className = "tcsc-g-note"; nota.style.color = muted;
+            nota.textContent = this.t("Guide_Wells", "Drag the fields into the field wells; this list updates by itself. All optional.");
+            el.appendChild(nota);
+            pie.appendChild(boton(this.t("Guide_Next", "Next"), true, () => { this.guideStep = 3; this.renderGuide(); }));
+        } else {
+            titulo.textContent = this.t("Guide_Style", "Pick a style");
+            const rejilla = document.createElement("div"); rejilla.className = "tcsc-g-grid";
+            for (const nombre of ["report", "classic", ...PRO_STYLES]) {
+                const chip = document.createElement("button");
+                chip.type = "button";
+                const actual = nombre === this.s.template;
+                chip.setAttribute("aria-pressed", String(actual));
+                chip.className = "tcsc-g-chip";
+                chip.style.borderColor = actual ? azul : "#C8C6C4";
+                chip.style.borderWidth = actual ? "2px" : "1px";
+                chip.appendChild(this.miniStack(nombre, hc));
+                const etq = document.createElement("div");
+                etq.textContent = nombre === "report" ? this.t("Enum_tpl_report", "Report theme") : nombre === "classic" ? this.t("Enum_tpl_classic", "Classic")
+                    : nombre.charAt(0).toUpperCase() + nombre.slice(1) + " (Pro)";
+                chip.appendChild(etq);
+                chip.addEventListener("click", () => {
+                    this.host.persistProperties({ merge: [{ objectName: "style", selector: null as any, properties: { template: nombre } }] });
+                });
+                rejilla.appendChild(chip);
+            }
+            el.appendChild(rejilla);
+            pie.appendChild(boton(this.t("Guide_Back", "Back"), false, () => { this.guideStep = 2; this.renderGuide(); }));
+            pie.appendChild(boton(this.t("Guide_Finish", "Finish"), true, terminar));
+        }
+        el.appendChild(pie);
+    }
+
+    /** Miniatura de un estilo: tres columnas apiladas con su paleta y su fondo. */
+    private miniStack(name: string, hc: boolean): SVGSVGElement {
+        const svg = document.createElementNS(SVG, "svg") as SVGSVGElement;
+        svg.setAttribute("width", "60"); svg.setAttribute("height", "44"); svg.setAttribute("aria-hidden", "true");
+        const tok = STYLE_TOKENS[name];
+        if (tok && !hc) svg.style.background = tok.grad ?? tok.bg;
+        const colors = hc ? ["#FFFFFF", "#AAAAAA", "#555555"] : tok ? tok.series.slice(0, 3) : name === "classic" ? CLASSIC.slice(0, 3)
+            : [0, 1, 2].map(i => this.series[i] && !this.series[i].others ? this.series[i].color : CLASSIC[i]);
+        const stacks = [[14, 9, 6], [18, 10, 8], [10, 12, 6], [20, 8, 10]];
+        stacks.forEach((st, i) => {
+            let y = 42;
+            st.forEach((h, k) => {
+                y -= h;
+                this.el("rect", { x: 4 + i * 14, y, width: 10, height: h, fill: colors[k], stroke: tok && !hc ? tok.bg : "#FFFFFF", "stroke-width": 0.8 }, svg);
+            });
+        });
+        return svg;
+    }
+
+    // ── Licencia ──────────────────────────────────────────────────────────────
+
+    /** Se pide una vez, cuando hay datos. Al llegar se repinta sin llamar a update() (eventos 1:1). */
+    private requestLicense(): void {
+        if (this.licenseRequested) return;
+        this.licenseRequested = true;
+        if (this.isPro) { this.licenseResolved = true; return; }
+        try {
+            const lm: any = (this.host as any).licenseManager;
+            if (!lm) { this.licenseEnvUnsupported = true; this.licenseResolved = true; return; }
+            lm.getAvailableServicePlans().then(
+                (r: any) => {
+                    if (r?.isLicenseUnsupportedEnv === true || r?.isLicenseInfoAvailable === false) this.licenseEnvUnsupported = true;
+                    const plans: any[] = r?.plans ?? [];
+                    // Solo Active y Warning (periodo de gracia por un problema de pago) son licencias utilizables.
+                    if (plans.some(p => isOurPaidPlan(p.spIdentifier) && (p.state === STATE_ACTIVE || p.state === STATE_WARNING))) this.isPro = true;
+                    this.licenseResolved = true;
+                    this.refreshAfterLicense();
+                },
+                () => { this.licenseEnvUnsupported = true; this.licenseResolved = true; this.refreshAfterLicense(); });
+        } catch {
+            this.licenseEnvUnsupported = true; this.licenseResolved = true;
+        }
+    }
+
+    private refreshAfterLicense(): void {
+        if (this.destroyed || !this.lastOptions) return;
+        try {
+            // Las funciones Pro cambian qué se lee (paneles, comparación): se recalcula y se repinta, sin eventos de render.
+            this.readData();
+            this.draw();
+        } catch (e) { console.error("[StackedColumn]", e); }
+    }
+
+    private cancelLicenseIcon(): void {
+        if (this.licenseIconTimer !== null) { window.clearTimeout(this.licenseIconTimer); this.licenseIconTimer = null; }
+    }
+
+    private clearLicenseNotice(): void {
+        this.lastBlockedNotice = "";
+        this.cancelLicenseIcon();
+        if (!this.licenseIconShown) return;
+        this.licenseIconShown = false;
+        try { (this.host as any).licenseManager?.clearLicenseNotification?.(); } catch { /* best-effort */ }
+    }
+
+    /** Avisos de Power BI, nunca una interfaz de licencias propia: banner con la función y, ~10 s después, Upgrade. */
+    private notifyProFeatureBlocked(): void {
+        const lm: any = (this.host as any).licenseManager;
+        if (!lm) return;
+        if (this.isPro) { this.clearLicenseNotice(); return; }
+        const wanted = this.attemptedPro();
+        if (!wanted.length) { this.clearLicenseNotice(); return; }
+        if (!this.licenseResolved || this.licenseEnvUnsupported) return;
+        const signature = wanted.map(w => w.id).join("|") + "|" + JSON.stringify(this.lastDv?.metadata?.objects ?? {});
+        if (signature === this.lastBlockedNotice) return;
+        this.lastBlockedNotice = signature;
+        this.licenseIconShown = true;
+        const list = wanted.map(w => w.label).join(", ");
+        const msg = (this.isPreview()
+            ? this.t("UI_NoticePreview", "Stacked chart: {0} — part of the Pro plan, shown here as a watermarked preview. Reading view shows the free result.")
+            : this.t("UI_NoticeBlocked", "Stacked chart: {0} — part of the Pro plan. Get a licence to enable it.")).replace("{0}", list);
+        const show = () => {
+            try { lm.notifyFeatureBlocked?.(msg.slice(0, 500)); } catch { /* best-effort */ }
+            this.cancelLicenseIcon();
+            this.licenseIconTimer = window.setTimeout(() => {
+                this.licenseIconTimer = null;
+                if (this.destroyed || this.isPro || !this.licenseIconShown) return;
+                try { lm.notifyLicenseRequired?.(NOTIFY_GENERAL); } catch { /* best-effort */ }
+            }, 10500);
+        };
+        let cleared: any;
+        try { cleared = lm.clearLicenseNotification?.(); } catch { /* best-effort */ }
+        if (cleared && typeof cleared.then === "function") cleared.then(show, show); else show();
+    }
+
+    // ── Formato desde el lienzo (on-object) ───────────────────────────────────
+
+    private subSelectable(el: Element, objectName: string, displayName: string, type: powerbi.visuals.SubSelectionStylesType): void {
+        if (!this.formatMode) { el.classList.remove(HtmlSubSelectableClass); return; }
+        el.classList.add(HtmlSubSelectableClass);
+        el.setAttribute(SubSelectableObjectNameAttribute, objectName);
+        el.setAttribute(SubSelectableDisplayNameAttribute, displayName);
+        el.setAttribute(SubSelectableTypeAttribute, String(type));
+    }
+
+    private updateOutlines(options: VisualUpdateOptions): void {
+        if (!this.formatMode) return;
+        const subs = (options as any).subSelections as powerbi.visuals.CustomVisualSubSelection[] | undefined;
+        this.subSelectionHelper.updateOutlinesFromSubSelections(subs ?? [], true);
+    }
+
+    private getSubSelectionStyles(subs: powerbi.visuals.CustomVisualSubSelection[]): powerbi.visuals.SubSelectionStyles | undefined {
+        const name = subs[0]?.customVisualObjects[0]?.objectName;
+        const ref = (objectName: string, propertyName: string, label: string) => ({ reference: { objectName, propertyName }, label });
+        const text = (obj: string, bold: boolean) => ({ type: powerbi.visuals.SubSelectionStylesType.Text,
+            fontFamily: ref(obj, "fontFamily", this.t("UI_Font", "Font")),
+            fontSize: ref(obj, "fontSize", this.t("Prop_labels_fontSize", "Text size")),
+            fontColor: ref(obj, "color", this.t("UI_TextColor", "Text color")),
+            ...(bold ? { bold: ref(obj, "bold", this.t("Prop_labels_bold", "Bold")) } : {}) }) as any;
+        switch (name) {
+            case "series":
+                return { type: powerbi.visuals.SubSelectionStylesType.Shape, stroke: ref("series", "borderColor", this.t("Prop_series_borderColor", "Segment border color")) } as any;
+            case "labels": return text("labels", true);
+            case "totals": return text("totals", true);
+            case "valueAxis": return text("valueAxis", false);
+            case "categoryAxis": return text("categoryAxis", false);
+            case "legend": return text("legend", false);
+            case "background":
+                return { type: powerbi.visuals.SubSelectionStylesType.Shape, fill: ref("background", "color", this.t("Prop_background_color", "Color")) } as any;
+        }
+        return undefined;
+    }
+
+    private getSubSelectionShortcuts(subs: powerbi.visuals.CustomVisualSubSelection[]): powerbi.visuals.VisualSubSelectionShortcuts | undefined {
+        const name = subs[0]?.customVisualObjects[0]?.objectName;
+        const id = (objectName: string, propertyName: string) => ({ objectName, propertyName });
+        const nav = (card: string) => ({ type: powerbi.visuals.VisualShortcutType.Navigate, destinationInfo: { cardUid: "Visual-" + card + "_card" }, label: this.t("Obj_" + card, card) });
+        const toggle = (obj: string, prop: string) => ({ type: powerbi.visuals.VisualShortcutType.Toggle, ...id(obj, prop), relatedToggledFormattingIds: [id(obj, prop)],
+            disabledLabel: this.t("UI_Hide", "Hide"), enabledLabel: this.t("UI_Show", "Show") });
+        switch (name) {
+            case "series":
+                return [{ type: powerbi.visuals.VisualShortcutType.Picker, ...id("chart", "layout"), label: this.t("Prop_chart_layout", "Layout") },
+                    { type: powerbi.visuals.VisualShortcutType.Picker, ...id("style", "template"), label: this.t("Prop_style_template", "Template") },
+                    { type: powerbi.visuals.VisualShortcutType.Divider }, nav("series")] as any;
+            case "labels": return [toggle("labels", "show"), { type: powerbi.visuals.VisualShortcutType.Divider }, nav("labels")] as any;
+            case "totals": return [toggle("totals", "show"), { type: powerbi.visuals.VisualShortcutType.Divider }, nav("totals")] as any;
+            case "valueAxis": return [toggle("valueAxis", "gridlines"), { type: powerbi.visuals.VisualShortcutType.Divider }, nav("valueAxis")] as any;
+            case "categoryAxis": return [nav("categoryAxis")] as any;
+            case "legend":
+                return [{ type: powerbi.visuals.VisualShortcutType.Picker, ...id("legend", "position"), label: this.t("Prop_legend_position", "Position") },
+                    { type: powerbi.visuals.VisualShortcutType.Divider }, nav("legend")] as any;
+            case "background":
+                return [{ type: powerbi.visuals.VisualShortcutType.Reset, relatedResetFormattingIds: [id("background", "color")] }, nav("background")] as any;
+        }
+        return undefined;
+    }
+
+    // ── Panel de formato ──────────────────────────────────────────────────────
+
+    public getFormattingModel(): powerbi.visuals.FormattingModel {
+        const s = this.s;
+        const T = (k: string, fb: string) => this.t(k, fb);
+
+        const d = (obj: string, prop: string) => ({ objectName: obj, propertyName: prop });
+        const name = (obj: string, prop: string, fb: string) => T(`Prop_${obj}_${prop}`, fb);
+        const num = (obj: string, prop: string, fb: string, v: number) => ({ uid: `${obj}_${prop}`, displayName: name(obj, prop, fb), control: { type: powerbi.visuals.FormattingComponent.NumUpDown, properties: { descriptor: d(obj, prop), value: v } } });
+        const tog = (obj: string, prop: string, fb: string, v: boolean) => ({ uid: `${obj}_${prop}`, displayName: name(obj, prop, fb), control: { type: powerbi.visuals.FormattingComponent.ToggleSwitch, properties: { descriptor: d(obj, prop), value: v } } });
+        const txt = (obj: string, prop: string, fb: string, v: string) => ({ uid: `${obj}_${prop}`, displayName: name(obj, prop, fb), control: { type: powerbi.visuals.FormattingComponent.TextInput, properties: { descriptor: d(obj, prop), value: v, placeholder: "" } } });
+        const col = (obj: string, prop: string, fb: string, v: string) => ({ uid: `${obj}_${prop}`, displayName: name(obj, prop, fb),
+            control: { type: powerbi.visuals.FormattingComponent.ColorPicker, properties: { descriptor: d(obj, prop), value: { value: v || "" } } } });
+        const dd = (obj: string, prop: string, fb: string, v: string, items: [string, string, string][]) => {
+            const list = items.map(([value, key, f]) => ({ value, displayName: T(key, f) }));
+            return { uid: `${obj}_${prop}`, displayName: name(obj, prop, fb),
+                control: { type: powerbi.visuals.FormattingComponent.Dropdown, properties: { descriptor: d(obj, prop), value: list.find(x => x.value === v) ?? list[0], items: list } as any } };
+        };
+        /** Fuente con el control de Power BI (FontPicker + tamaño en pt + negrita): norma de tipografía de la cartera. */
+        const font = (obj: string, family: string, size: number, bold?: boolean) => {
+            const props: any = { fontFamily: { descriptor: d(obj, "fontFamily"), value: family || FONT_STACK }, fontSize: { descriptor: d(obj, "fontSize"), value: size } };
+            if (bold !== undefined) props.bold = { descriptor: d(obj, "bold"), value: bold };
+            return { uid: `${obj}_font`, displayName: T("UI_Font", "Font"), control: { type: powerbi.visuals.FormattingComponent.FontControl, properties: props } };
+        };
+        const descOf = (sl: any) => sl.control.type === powerbi.visuals.FormattingComponent.FontControl
+            ? Object.keys(sl.control.properties).map(k => sl.control.properties[k].descriptor) : [sl.control.properties.descriptor];
+        const card = (obj: string, fb: string, slices: any[]) => ({
+            uid: `${obj}_card`, displayName: T(`Obj_${obj}`, fb), groups: [{ uid: `${obj}_g`, displayName: "", slices }],
+            revertToDefaultDescriptors: ([] as any[]).concat(...slices.map(descOf)),
+        });
+        const seriesColors = this.series.filter(x => x.selector && !x.others).map((se, k) => ({
+            uid: `series_fill_${k}`, displayName: se.name || T("Prop_series_fill", "Color"),
+            control: { type: powerbi.visuals.FormattingComponent.ColorPicker, properties: {
+                descriptor: { objectName: "series", propertyName: "fill", selector: se.selector }, value: { value: se.color } } },
+        }));
+        const tpls: [string, string, string][] = [["report", "Enum_tpl_report", "Report theme"], ["classic", "Enum_tpl_classic", "Classic"],
+            ...PRO_STYLES.map(k => [k, "Enum_tpl_" + k, k.charAt(0).toUpperCase() + k.slice(1) + " (Pro)"] as [string, string, string])];
+
+        return { cards: [
+            card("style", "Style template", [dd("style", "template", "Template", s.template, tpls), tog("style", "guide", "Setup guide", s.guide)]),
+            card("chart", "Chart", [
+                dd("chart", "layout", "Layout", s.layout, [["stacked", "Enum_ly_stacked", "Stacked"], ["percent", "Enum_ly_percent", "100% stacked"], ["clustered", "Enum_ly_clustered", "Clustered"]]),
+                dd("chart", "orientation", "Orientation", s.orientation, [["auto", "Enum_or_auto", "Auto (dates: columns, text: bars)"], ["columns", "Enum_or_columns", "Columns"], ["bars", "Enum_or_bars", "Bars"]]),
+                num("chart", "gap", "Gap between groups %", s.gap),
+                dd("chart", "stackOrder", "Stack order", s.stackOrder, [["total", "Enum_so_total", "By total (largest at the base)"], ["model", "Enum_so_model", "Model order"], ["name", "Enum_so_name", "By name"]]),
+                dd("chart", "categoryOrder", "Category order", s.categoryOrder, [["axis", "Enum_co_axis", "Axis order"], ["total", "Enum_co_total", "By total"], ["name", "Enum_co_name", "By name"]]),
+                dd("chart", "totalShows", "Total shows", s.totalShows, [["net", "Enum_ts_net", "Net"], ["posneg", "Enum_ts_posneg", "Positive and negative"]]),
+            ]),
+            card("series", "Series", [
+                ...seriesColors,
+                num("series", "maxSeries", "Show at most (0 = automatic: 8, Clustered 6)", s.maxSeries),
+                num("series", "groupBelow", "Group below %", s.groupBelow),
+                txt("series", "othersLabel", "Others label", s.othersLabel),
+                col("series", "othersColor", "Others color", s.othersColor),
+                col("series", "borderColor", "Segment border color", s.borderColor),
+                num("series", "borderWidth", "Segment border width", s.borderWidth),
+            ]),
+            card("labels", "Data labels", [
+                tog("labels", "show", "Show", s.labels),
+                dd("labels", "content", "Content", s.labelContent, [["auto", "Enum_lc_auto", "Auto (Stacked: value, 100%: %)"], ["value", "Enum_lc_value", "Value"],
+                    ["percent", "Enum_lc_percent", "% of column"], ["both", "Enum_lc_both", "Value and %"]]),
+                font("labels", s.labelFontFamily, s.labelFontSize, s.labelBold),
+                col("labels", "color", "Text color (empty = automatic)", s.labelColor),
+                dd("labels", "units", "Display units", s.labelUnits, [["auto", "Enum_un_auto", "Auto"], ["none", "Enum_un_none", "None"], ["thousands", "Enum_un_thousands", "Thousands"],
+                    ["millions", "Enum_un_millions", "Millions"], ["billions", "Enum_un_billions", "Billions"]]),
+                num("labels", "pctDecimals", "Decimals of the %", s.labelPctDecimals),
+                num("labels", "hideBelow", "Hide below % of the column", s.labelHideBelow),
+            ]),
+            card("totals", "Totals", [
+                tog("totals", "show", "Show", s.totals),
+                font("totals", s.totalsFontFamily, s.totalsFontSize, s.totalsBold),
+                col("totals", "color", "Text color (empty = automatic)", s.totalsColor),
+                tog("totals", "clustered", "Group total in Clustered", s.totalsClustered),
+            ]),
+            card("valueAxis", "Value axis", [
+                tog("valueAxis", "show", "Show", s.valueAxis),
+                font("valueAxis", s.valueAxisFontFamily, s.valueAxisFontSize),
+                col("valueAxis", "color", "Text color", s.valueAxisColor),
+                tog("valueAxis", "gridlines", "Gridlines", s.gridlines),
+                tog("valueAxis", "showTitle", "Axis title", s.valueAxisTitle),
+                txt("valueAxis", "titleText", "Title text (empty = automatic)", s.valueAxisTitleText),
+            ]),
+            card("categoryAxis", "Category axis", [
+                tog("categoryAxis", "show", "Show", s.catAxis),
+                font("categoryAxis", s.catAxisFontFamily, s.catAxisFontSize),
+                col("categoryAxis", "color", "Text color", s.catAxisColor),
+                tog("categoryAxis", "showTitle", "Axis title", s.catAxisTitle),
+                txt("categoryAxis", "titleText", "Title text (empty = automatic)", s.catAxisTitleText),
+            ]),
+            card("legend", "Legend", [
+                tog("legend", "show", "Show", s.legend),
+                dd("legend", "position", "Position", s.legendPos, [["top", "Enum_lg_top", "Top"], ["bottom", "Enum_lg_bottom", "Bottom"], ["right", "Enum_lg_right", "Right"]]),
+                font("legend", s.legendFontFamily, s.legendFontSize),
+                col("legend", "color", "Text color", s.legendColor),
+            ]),
+            card("smallMultiples", "Small multiples", [
+                num("smallMultiples", "columns", "Columns (0 = automatic)", s.smCols),
+                num("smallMultiples", "gap", "Space between panels", s.smGap),
+                num("smallMultiples", "titleSize", "Title size", s.smTitleSize),
+                col("smallMultiples", "titleColor", "Title color", s.smTitleColor),
+                tog("smallMultiples", "titleBold", "Bold title", s.smTitleBold),
+                dd("smallMultiples", "titleAlign", "Title alignment", s.smTitleAlign, [["left", "Enum_al_left", "Left"], ["center", "Enum_al_center", "Center"]]),
+                col("smallMultiples", "background", "Panel background", s.smBackground),
+                tog("smallMultiples", "border", "Panel border", s.smBorder),
+                col("smallMultiples", "borderColor", "Panel border color", s.smBorderColor),
+            ]),
+            card("accessibility", "Accessibility", [
+                dd("accessibility", "highContrast", "High contrast", s.hcMode, [["auto", "Enum_hc_auto", "Automatic (Windows setting)"], ["on", "Enum_hc_on", "On"]]),
+                tog("accessibility", "patterns", "Pattern on Others", s.patterns),
+                tog("accessibility", "dataPatterns", "Patterns on series (tell them apart without color)", s.dataPatterns),
+                col("accessibility", "focusColor", "Keyboard focus color", s.a11yFocusColor),
+                num("accessibility", "focusWidth", "Keyboard focus width", s.a11yFocusWidth),
+                num("accessibility", "minTextSize", "Minimum text size", s.minTextSize),
+            ]),
+            card("background", "Background", [col("background", "color", "Color", s.background)]),
+        ] } as any;
     }
 }

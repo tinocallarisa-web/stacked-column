@@ -9,9 +9,7 @@ import io, json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 L = ["es-ES", "pt-BR", "fr-FR", "de-DE", "it-IT", "nl-NL", "pl-PL", "ja-JP", "zh-CN", "ko-KR"]
 
-FEAT = {"Feat_series": "more than 3 named series", "Feat_focus": "focus series and summary", "Feat_comparison": "change in share",
-        "Feat_panel": "small multiples", "Feat_horizontal": "horizontal bars", "Feat_absolute": "absolute values",
-        "Feat_labels": "value and % of the total labels"}
+FEAT = {"Feat_panel": "small multiples", "Feat_comparison": "change in mix", "Feat_style": "style templates"}
 
 T = {
 # roles
@@ -259,6 +257,10 @@ from i18n_radar import R
 T.update(R)
 from i18n_marimekko import M
 T.update(M)
+# Stacked Column (hito 1): solo añade lo que falta; lo común ya traducido no se pisa con el inglés de reserva.
+from i18n_stacked import S
+for _k, _v in S.items():
+    T.setdefault(_k, _v)
 
 def main():
     caps = json.load(io.open(os.path.join(ROOT, "tools", "caps_en.json"), encoding="utf-8"))

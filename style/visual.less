@@ -1,5 +1,5 @@
 @import (less) "comun/watermark.less";
-.tcmk {
+.tcsc {
     position: absolute;
     inset: 0;
     overflow: hidden;
@@ -9,20 +9,10 @@
     svg { display: block; flex: 0 0 auto; overflow: visible; }
     text { user-select: none; }
 }
-.tcmk-pt, .tcmk-leg, .tcmk-axis { cursor: pointer; outline: none; }
+.tcsc-pt, .tcsc-leg, .tcsc-axis { cursor: pointer; outline: none; }
 // Foco del teclado (Accesibilidad): color y grosor desde el panel de formato, en variables que pone el visual
-.tcmk-pt:focus-visible .tcmk-hit { stroke: var(--tcmk-focus, #1F4E80); stroke-width: var(--tcmk-focus-w, 2px); stroke-dasharray: 3 2; stroke-opacity: 1; }
-.tcmk-table {
-    display: none;
-    flex: 0 0 auto;
-    overflow: auto;
-    border-top: 1px solid #E1DFDD;
-    table { border-collapse: collapse; width: 100%; }
-    th, td { padding: 2px 6px; text-align: left; white-space: nowrap; border-bottom: 1px solid #EDEBE9; }
-    th { font-weight: 600; position: sticky; top: 0; background: inherit; }
-    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
-}
-.tcmk-note {
+.tcsc-pt:focus-visible .tcsc-hit { stroke: var(--tcsc-focus, #1F4E80); stroke-width: var(--tcsc-focus-w, 2px); stroke-dasharray: 3 2; stroke-opacity: 1; }
+.tcsc-note {
     display: none;
     position: absolute;
     left: 6px;
@@ -36,54 +26,54 @@
 }
 
 // Pantalla de inicio: tres tamaños según el recuadro
-.tcmk-landing {
+.tcsc-landing {
     display: none;
     position: absolute;
     inset: 0;
     color: #605E5C;
-    .tcmk-l-box { display: flex; flex-direction: column; justify-content: center; gap: 18px; width: 100%; height: 100%; box-sizing: border-box; padding: 24px 32px; overflow: hidden; }
-    .tcmk-l-head { display: flex; gap: 12px; align-items: center; }
-    .tcmk-l-icon { width: 44px; height: 44px; border-radius: 9px; flex-shrink: 0; }
-    .tcmk-l-title { font-size: 20px; font-weight: 600; color: #252423; }
-    .tcmk-l-tag { font-size: 14px; margin-top: 2px; }
-    .tcmk-l-cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; }
-    .tcmk-l-lbl { font-size: 10.5px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: #8A8886; margin-bottom: 7px; }
-    .tcmk-l-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 13.5px; }
-    .tcmk-l-steps li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
-    .tcmk-l-n { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #2B6CB0; color: #FFFFFF; font-size: 10.5px; }
-    .tcmk-l-well { color: #252423; }
-    .tcmk-l-links { display: grid; gap: 7px; }
-    .tcmk-l-card { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border: 1px solid #E1DFDD; border-radius: 6px; background: #F7F6F3; color: #252423; text-decoration: none; font-size: 13.5px; cursor: pointer; }
-    .tcmk-l-card:hover, .tcmk-l-card:focus-visible { border-color: #2B6CB0; outline: none; }
-    .tcmk-l-sub { margin-left: auto; color: #8A8886; font-size: 11px; }
-    .tcmk-l-inline { display: flex; gap: 14px; flex-wrap: wrap; }
-    .tcmk-l-a { color: #2B6CB0; font-weight: 600; text-decoration: none; cursor: pointer; }
-    .tcmk-l-a:hover, .tcmk-l-a:focus-visible { text-decoration: underline; outline: none; }
-    .tcmk-l-pro { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; border-top: 1px solid #EDEBE9; padding-top: 12px; font-size: 13px; }
-    .tcmk-l-chip { font-size: 10px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #E3F2E8; color: #2F7A47; }
-    .tcmk-l-do { margin: 0; font-size: 12px; line-height: 1.45; }
+    .tcsc-l-box { display: flex; flex-direction: column; justify-content: center; gap: 18px; width: 100%; height: 100%; box-sizing: border-box; padding: 24px 32px; overflow: hidden; }
+    .tcsc-l-head { display: flex; gap: 12px; align-items: center; }
+    .tcsc-l-icon { width: 44px; height: 44px; border-radius: 9px; flex-shrink: 0; }
+    .tcsc-l-title { font-size: 20px; font-weight: 600; color: #252423; }
+    .tcsc-l-tag { font-size: 14px; margin-top: 2px; }
+    .tcsc-l-cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 28px; }
+    .tcsc-l-lbl { font-size: 10.5px; font-weight: 600; letter-spacing: 1.3px; text-transform: uppercase; color: #8A8886; margin-bottom: 7px; }
+    .tcsc-l-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 13.5px; }
+    .tcsc-l-steps li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+    .tcsc-l-n { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: #2B6CB0; color: #FFFFFF; font-size: 10.5px; }
+    .tcsc-l-well { color: #252423; }
+    .tcsc-l-links { display: grid; gap: 7px; }
+    .tcsc-l-card { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border: 1px solid #E1DFDD; border-radius: 6px; background: #F7F6F3; color: #252423; text-decoration: none; font-size: 13.5px; cursor: pointer; }
+    .tcsc-l-card:hover, .tcsc-l-card:focus-visible { border-color: #2B6CB0; outline: none; }
+    .tcsc-l-sub { margin-left: auto; color: #8A8886; font-size: 11px; }
+    .tcsc-l-inline { display: flex; gap: 14px; flex-wrap: wrap; }
+    .tcsc-l-a { color: #2B6CB0; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .tcsc-l-a:hover, .tcsc-l-a:focus-visible { text-decoration: underline; outline: none; }
+    .tcsc-l-pro { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; border-top: 1px solid #EDEBE9; padding-top: 12px; font-size: 13px; }
+    .tcsc-l-chip { font-size: 10px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: #E3F2E8; color: #2F7A47; }
+    .tcsc-l-do { margin: 0; font-size: 12px; line-height: 1.45; }
 }
-.tcmk-landing-m {
-    .tcmk-l-box { gap: 11px; padding: 16px 20px; }
-    .tcmk-l-icon { width: 34px; height: 34px; }
-    .tcmk-l-title { font-size: 16px; }
-    .tcmk-l-tag, .tcmk-l-steps, .tcmk-l-inline { font-size: 12.5px; }
-    .tcmk-l-pro { font-size: 12px; padding-top: 9px; }
+.tcsc-landing-m {
+    .tcsc-l-box { gap: 11px; padding: 16px 20px; }
+    .tcsc-l-icon { width: 34px; height: 34px; }
+    .tcsc-l-title { font-size: 16px; }
+    .tcsc-l-tag, .tcsc-l-steps, .tcsc-l-inline { font-size: 12.5px; }
+    .tcsc-l-pro { font-size: 12px; padding-top: 9px; }
 }
-.tcmk-landing-s {
-    .tcmk-l-box { gap: 8px; padding: 12px 14px; }
-    .tcmk-l-icon { width: 26px; height: 26px; border-radius: 6px; }
-    .tcmk-l-title { font-size: 14px; }
-    .tcmk-l-inline { font-size: 12px; }
+.tcsc-landing-s {
+    .tcsc-l-box { gap: 8px; padding: 12px 14px; }
+    .tcsc-l-icon { width: 26px; height: 26px; border-radius: 6px; }
+    .tcsc-l-title { font-size: 14px; }
+    .tcsc-l-inline { font-size: 12px; }
 }
 
 // Asistente de configuración: panel flotante abajo, solo editando
-.tcmk-guide {
+.tcsc-guide {
     display: none;
     position: absolute;
     right: 8px;
     bottom: 8px;
-    // Panel compacto en la esquina: el radar tiene que seguir viéndose mientras se configura.
+    // Panel compacto en la esquina: el gráfico tiene que seguir viéndose mientras se configura.
     width: 320px;
     max-width: calc(100% - 16px);
     max-height: calc(100% - 16px);
@@ -94,15 +84,21 @@
     padding: 8px 10px;
     box-sizing: border-box;
     z-index: 20;
-    font: 11.5px/1.35 "Segoe UI", sans-serif;
+    font: 11.5px/1.35 "Segoe UI", wf_segoe-ui_normal, helvetica, arial, sans-serif;
     cursor: default;
-    .tcmk-g-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-weight: 700; div { flex: 1; } }
-    .tcmk-g-close { border: none; background: transparent; cursor: pointer; font-size: 13px; }
-    .tcmk-g-title { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
-    .tcmk-g-item { display: flex; gap: 6px; align-items: baseline; margin: 2px 0; span:first-child { font-weight: 700; width: 12px; flex-shrink: 0; } }
-    .tcmk-g-note { font-size: 11px; margin-top: 4px; }
-    .tcmk-g-foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
-    .tcmk-g-btn { font: 600 12px "Segoe UI", sans-serif; border-radius: 4px; padding: 3px 12px; cursor: pointer; border: 1px solid; }
-    .tcmk-g-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
-    .tcmk-g-chip { border-style: solid; border-radius: 6px; padding: 4px; cursor: pointer; background: #FFFFFF; font: 11px "Segoe UI", sans-serif; color: #252423; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .tcsc-g-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-weight: 700; div { flex: 1; } }
+    .tcsc-g-close { border: none; background: transparent; cursor: pointer; font-size: 13px; }
+    .tcsc-g-title { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+    .tcsc-g-item { display: flex; gap: 6px; align-items: baseline; margin: 2px 0; span:first-child { font-weight: 700; width: 12px; flex-shrink: 0; } }
+    .tcsc-g-note { font-size: 11px; margin-top: 4px; }
+    .tcsc-g-foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+    .tcsc-g-btn { font: 600 12px "Segoe UI", wf_segoe-ui_semibold, helvetica, arial, sans-serif; border-radius: 4px; padding: 3px 12px; cursor: pointer; border: 1px solid; }
+    .tcsc-g-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+    .tcsc-g-chip { border-style: solid; border-radius: 6px; padding: 4px; cursor: pointer; background: #FFFFFF; font: 11px "Segoe UI", wf_segoe-ui_normal, helvetica, arial, sans-serif; color: #252423; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 }
+
+// Región viva para el lector de pantalla: fuera de la vista, pero leída.
+.tcsc-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+// Marca de compilación de las builds de prueba (vacía en producción).
+.tcsc-stamp { display: none; position: absolute; right: 3px; bottom: 1px; background: rgba(255,255,255,.8); font-size: 9px; color: #A19F9D; pointer-events: none; z-index: 30; }
+.tcsc-total { outline: none; }
