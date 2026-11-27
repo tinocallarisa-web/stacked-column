@@ -1,0 +1,93 @@
+==========================================
+TITLE (pick one)
+==========================================
+
+1. Marimekko chart for Power BI: market size and share in one chart
+2. Where are you strong in a big market? A Mekko chart in Power BI
+3. Your stacked chart hides which segments matter — a Marimekko shows it
+4. Power BI Marimekko with your company highlighted and the change in share
+
+(Recommended: 2 for the release video, 3 for a short.)
+
+
+==========================================
+YOUTUBE DESCRIPTION — FULL VIDEO
+==========================================
+
+A stacked chart tells you who leads each segment. It does not tell you which segments matter. Marimekko & Mekko Chart by TCViz shows both at once: the width of each column is the size of the segment, the stack is who shares it. Power BI has no built-in Marimekko chart.
+
+Get it on Microsoft AppSource: https://marketplace.microsoft.com/en-us/product/tino_callarisa.marimekko-tcviz
+Documentation and FAQ: https://tinocallarisa-web.github.io/marimekko-chart/support.html
+
+──────────────────────────────────────────
+CHAPTERS
+──────────────────────────────────────────
+0:00 The problem: a stacked chart hides which segments matter
+0:00 Columns, Series and Value: the first Marimekko
+0:00 Reading it: width, share of the column and % of the total
+0:00 Free: three named series and Others
+0:00 Pro: your company highlighted and the summary sentence
+0:00 Pro: change in share against last year
+0:00 Pro: small multiples by year
+0:00 Templates, horizontal bars and absolute values (bar Mekko)
+0:00 Click a cell, a column or a series to filter the report
+0:00 Free and Pro
+
+(Fill in the timestamps from the final edit. Delete any chapter the video does not show.)
+
+──────────────────────────────────────────
+WHAT IT DOES
+──────────────────────────────────────────
+✅ Column width = size of each segment, with its total and its % of the market
+✅ Cell labels as share of the column, % of the total, value, or series name
+✅ Columns or bars; 100% shares or absolute values (bar Mekko)
+✅ Others is never dropped: every column keeps its real 100%
+✅ Report theme plus the six TCViz collection styles, and a setup guide inside the visual
+✅ Click to filter, highlight, bookmarks, drilldown, keyboard navigation and high contrast
+✅ The measure's number format, dynamic format strings included; twelve languages
+✅ No network requests: everything is computed inside your report
+
+──────────────────────────────────────────
+FREE AND PRO
+──────────────────────────────────────────
+FREE — a complete Marimekko chart:
+• Columns at 100%, three named series, the rest in Others
+• Share labels, column totals with their % of the total, share axis, legend, templates
+
+PRO — read your own position:
+• 4 to 12 named series
+• Your company highlighted, with a summary sentence: share, strongest and weakest segment
+• Change in share against a comparison period, in points per cell
+• Small multiples on a shared scale
+• Horizontal bars, absolute values (bar Mekko), value and % of the total labels
+
+Turn on a Pro feature while editing without a licence and it is drawn working on your own data, under a "Pro preview" watermark.
+
+──────────────────────────────────────────
+LINKS
+──────────────────────────────────────────
+Documentation: https://tinocallarisa-web.github.io/marimekko-chart/support.html
+Questions: https://github.com/tinocallarisa-web/marimekko-chart/discussions
+All TCViz visuals: https://tcviz.com
+Support: support@tcviz.com
+
+#PowerBI #Marimekko #MekkoChart #DataVisualization
+
+
+==========================================
+SHORT (under 60 s) — DESCRIPTION
+==========================================
+
+Your stacked chart says who leads each segment, not which segments matter. A Marimekko shows both: width is the size of the segment, the stack is who shares it.
+Marimekko & Mekko Chart by TCViz: https://marketplace.microsoft.com/en-us/product/tino_callarisa.marimekko-tcviz
+
+#PowerBI #Marimekko #Shorts
+
+
+==========================================
+NOTE
+==========================================
+The AppSource link works once the offer is published. Until then, publish the video as unlisted or use the
+documentation link (the GitHub pages go live when the repo is published). After uploading, paste the canonical URL
+(https://www.youtube.com/watch?v=…) in Partner Center (Offer listing → Videos), in tools/gen_docs.py (VIDEO) and in
+src/visual.ts (URL_VIDEO), then regenerate. Never a short link.
