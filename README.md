@@ -1,23 +1,24 @@
-# Marimekko & Mekko Chart by TCViz
+# Stacked Column & Bar Chart by TCViz
 
-A Power BI custom visual: a Marimekko (Mekko) chart for market structure — the width of each column is the size of the segment,
-the stack is who shares it. The free version names 3 series plus Others, which keeps every column at its real 100%; Pro adds up
-to 12 series, your company highlighted with a summary sentence, the change in share against a comparison period, small
-multiples, horizontal bars, absolute values (bar Mekko) and value or % of the total labels.
+A Power BI custom visual: stacked, 100% stacked and clustered columns and bars that always show the totals.
+In development (fork of Marimekko & Mekko Chart by TCViz). Specification: `C:\tcviz\utillaje\notas\stacked-column-SPEC.md`.
 
-- Documentation: https://tinocallarisa-web.github.io/marimekko-chart/support.html
-- Privacy: https://tinocallarisa-web.github.io/marimekko-chart/privacy.html · Terms: https://tinocallarisa-web.github.io/marimekko-chart/terms.html
-- Questions: https://github.com/tinocallarisa-web/marimekko-chart/discussions · support@tcviz.com
+**Current state (day 1):** `src/visual.ts` is a data-mapping DIAGNOSTIC, not the chart. It prints what Power BI delivers
+(roles, rows, measures, series, panels, highlights, `metadata.segment`, fetchMoreData rounds, negatives, totals).
+Test guide: `C:\tcviz\utillaje\notas\stacked-column-prueba-mapeo.md`. Test data: `StackedColumn_Dataset.xlsx`.
+The Marimekko source it starts from is the first commit of this repo.
+
+`docs/`, `tools/` and `stringResources/` still contain the Marimekko texts: they are rewritten in the documentation stage.
+
+- Documentation: https://tinocallarisa-web.github.io/stacked-column/support.html (not published yet)
+- support@tcviz.com
 
 ## Build
 
 ```
 npm ci
-node build-test.js          # test package, Pro forced (_test)
+node build-test.js          # test package (_test), stamp "test AAAA-MM-DD HH:MM v…" on the first line
 node build-test.js --free   # test package, real licence (_testfree)
 ```
 
-Texts and the Format pane are generated: `python tools/gen_capabilities.py`, `python tools/extract_ui.py`, `python tools/i18n.py`.
-Documentation: `python tools/gen_docs.py`.
-
-© 2026 TCViz. Source published for transparency and review; see the Terms of Use.
+Never `npx pbiviz package` by hand: production builds only after explicit confirmation.

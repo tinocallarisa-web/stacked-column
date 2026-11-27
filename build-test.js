@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * build-test.js — Marimekko & Mekko Chart by TCViz
+ * build-test.js — Stacked Column & Bar Chart by TCViz
  *
  * Empaqueta una build de PRUEBA y restaura los fuentes al salir, pase lo que pase:
- *   node build-test.js          -> _test     (Pro forzado: isPro = true)
- *   node build-test.js --free   -> _testfree (licencia real: sin licencia = vista previa / gratuito)
+ *   node build-test.js          -> _test     (Pro forzado cuando exista licencia)
+ *   node build-test.js --free   -> _testfree (licencia real)
+ *   node build-test.js --capturas -> _test con Pro y SIN sello, solo para capturas de la tienda y la web
  * Con el guid real, Power BI Desktop serviría la versión instalada desde AppSource y no la tuya.
+ * Reglas del skill pbiviz-appsource: parchea -> empaqueta -> RESTAURA.
  */
 "use strict";
 const fs = require("fs");
@@ -13,6 +15,7 @@ const path = require("path");
 const { execSync } = require("child_process");
 
 const free = process.argv.includes("--free");
+const capturas = process.argv.includes("--capturas");
 const PBIVIZ = path.join(__dirname, "pbiviz.json");
 const VISUAL = path.join(__dirname, "src", "visual.ts");
 const origP = fs.readFileSync(PBIVIZ, "utf8");
@@ -24,14 +27,14 @@ const restore = () => {
     fs.writeFileSync(PBIVIZ, origP, "utf8");
     fs.writeFileSync(VISUAL, origV, "utf8");
     restored = true;
-    console.log("  ↺ fuentes restaurados al estado de producción");
+    console.log("  fuentes restaurados al estado de producción");
 };
 process.on("exit", restore);
 process.on("SIGINT", () => { restore(); process.exit(1); });
 
 const json = JSON.parse(origP);
 if (json.visual.guid.endsWith("_test") || json.visual.guid.endsWith("_testfree")) {
-    console.error("❌ El guid ya lleva sufijo de prueba: restaura pbiviz.json antes de seguir.");
+    console.error("ERROR: el guid ya lleva sufijo de prueba: restaura pbiviz.json antes de seguir.");
     process.exit(1);
 }
 const suffix = free ? "_testfree" : "_test";
@@ -48,26 +51,29 @@ json.visual.guid += suffix;
 json.visual.displayName += free ? " (test free)" : " (test)";
 fs.writeFileSync(PBIVIZ, JSON.stringify(json, null, 2) + "\n", "utf8");
 
-const debug = process.argv.includes("--debug");
 let vsrc = origV;
-if (debug) {
-    if (vsrc.indexOf("const DEBUG_SEL = false;") === -1) { console.error("❌ No encuentro DEBUG_SEL en visual.ts"); process.exit(1); }
-    vsrc = vsrc.replace("const DEBUG_SEL = false;", "const DEBUG_SEL = true; // PATCHED BY build-test.js --debug");
-    json.visual.guid += "DIAG";
-    json.visual.displayName += " DIAG";
-    fs.writeFileSync(PBIVIZ, JSON.stringify(json, null, 2) + "\n", "utf8");
-    fs.writeFileSync(VISUAL, vsrc, "utf8");
-}
-if (!free) {
-    const FIND = "    private isPro = false;";
-    if (origV.indexOf(FIND) === -1) { console.error("❌ No encuentro '" + FIND.trim() + "' en visual.ts: actualiza build-test.js."); process.exit(1); }
-    fs.writeFileSync(VISUAL, vsrc.replace(FIND, "    private isPro = true; // PATCHED BY build-test.js"), "utf8");
-}
+// Marca de compilación: para saber qué build está ejecutando Desktop.
+const STAMP = 'const TEST_STAMP = ""; // TEST_STAMP_MARKER';
+if (vsrc.indexOf(STAMP) === -1) { console.error("ERROR: no encuentro TEST_STAMP_MARKER en visual.ts: actualiza build-test.js."); process.exit(1); }
+const d = new Date();
+const pad = x => String(x).padStart(2, "0");
+const stamp = (free ? "testfree " : "test ") + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+    " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + " v" + json.visual.version;
+if (!capturas) vsrc = vsrc.replace(STAMP, 'const TEST_STAMP = "' + stamp + '"; // PATCHED BY build-test.js');
+
+// Licencia: _test fuerza Pro (ISPRO_MARKER); _testfree deja que el licenseManager resuelva (sin plan para el GUID de
+// test, sale Free de verdad: vista previa con marca editando, Report theme y gráfico gratis en lectura).
+const FIND = "    private isPro = false; // ISPRO_MARKER";
+if (vsrc.indexOf(FIND) === -1) { console.error("ERROR: no encuentro la línea ISPRO_MARKER en visual.ts: actualiza build-test.js."); process.exit(1); }
+if (!free) vsrc = vsrc.replace(FIND, "    private isPro = true; // ISPRO_MARKER PATCHED BY build-test.js");
+fs.writeFileSync(VISUAL, vsrc, "utf8");
+
+console.log("Build TEST — " + json.visual.displayName + "  guid " + json.visual.guid + "  v" + json.visual.version + "  [" + stamp + "]");
 try {
     execSync("npx pbiviz package", { stdio: "inherit", cwd: __dirname });
-    console.log("  ✓ Test build created: dist/" + json.visual.guid + "." + json.visual.version + ".pbiviz");
+    console.log("  Test build: dist/" + json.visual.guid + "." + json.visual.version + ".pbiviz");
 } catch (e) {
-    console.error("❌ La build ha fallado.");
+    console.error("ERROR: la build ha fallado.");
     process.exitCode = 1;
 } finally {
     restore();
