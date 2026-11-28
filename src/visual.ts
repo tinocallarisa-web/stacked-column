@@ -1285,15 +1285,23 @@ export class Visual implements IVisual {
         type EndItem = { se: Series; cell: MCell; text: string; w: number; want: number; at: number };
         let endItems: EndItem[] = [];
         const endIdx = vertical ? n - 1 : 0;
+        // Tope del margen de las etiquetas al final: un 42 % del ancho en columnas; en barras, el ancho del panel.
+        const endCap = vertical ? W * 0.42 : W - 8;
         if (opt.endLabels) {
             const cg0 = preGeom[endIdx], cells0 = pcols[endIdx].cells, cmp0 = cmpPosOf(cells0);
             for (const se of this.series) {
                 const cell = cells0.find(c => c.ser === se.key);
                 if (!cell || (!cell.pos && !cell.neg) || (mode === "percent" && !cell.pos)) { res.endDropped = true; continue; }
                 const share = (cg0.neg === 0 || mode === "percent") && cg0.pos > 0 && cell.pos > 0 ? cell.pos / cg0.pos : null;
-                let text = se.name + (s.slPercent && share !== null ? " " + this.pct(share) : "");
-                if (cmpOn) { const ch = this.changeInfo(cell, cg0.pos, cmp0); if (ch.end) text += " · " + ch.end; }
-                endItems.push({ se, cell, text, w: this.tw(text, F.sl, F.fSl, s.legendBold) + F.sl + 6, want: 0, at: 0 });
+                const base = se.name + (s.slPercent && share !== null ? " " + this.pct(share) : "");
+                // Regla de cabida (como las de segmento; nunca «…» ni corte por el borde): texto completo → cambio en su
+                // forma corta («−0,1 pp» en vez del texto neutro largo) → se retira la etiqueta (y vuelve la leyenda).
+                const ch = cmpOn ? this.changeInfo(cell, cg0.pos, cmp0) : null;
+                const cands = [ch?.end ? base + " · " + ch.end : base, ch?.label ? base + " · " + ch.label : base].filter((x, k, a) => a.indexOf(x) === k);
+                const wOf = (t: string) => this.tw(t, F.sl, F.fSl, s.legendBold) + F.sl + 6;
+                const text = cands.find(t => wOf(t) + 10 <= endCap);
+                if (!text) { res.endDropped = true; continue; }
+                endItems.push({ se, cell, text, w: wOf(text), want: 0, at: 0 });
             }
         }
 
@@ -1302,7 +1310,7 @@ export class Visual implements IVisual {
         const catLabels = pcols.map(c => labelOf(c.col));
         const maxCat = showCA ? Math.max(0, ...catLabels.map(l => this.tw(l, F.ca, F.fCa, s.catAxisBold))) : 0;
         let rotate = false, kStep = 1;
-        const endW = endItems.length ? Math.min(W * 0.32, Math.max(...endItems.map(e => e.w)) + 10) : 0;
+        const endW = endItems.length ? Math.min(endCap, Math.max(...endItems.map(e => e.w)) + 10) : 0;
         // Ancho del eje de valores aunque este panel no lo dibuje: todos los paneles toman la misma decisión de giro y el
         // mismo margen inferior, para que la escala común quede alineada (small multiples).
         const axisW = s.valueAxis && !small ? Math.min(W * 0.25, Math.max(...tickLabels.map(l => this.tw(l, F.va, F.fVa, s.valueAxisBold))) + 6) : 0;
@@ -1670,6 +1678,8 @@ export class Visual implements IVisual {
             return out.filter((it, i) => i === 0 || it.pos - out[i - 1].pos >= gap - 0.5);
         }
         const lo = plot.x, hi = plot.x + plot.w + mR - 4, sep = 8;
+        // Una etiqueta más ancha que todo el hueco no se dibuja (se retira y vuelve la leyenda): nunca se corta.
+        list = list.filter(x => x.w <= hi - lo);
         while (list.length > 1 && list.reduce((t, x) => t + x.w + sep, -sep) > hi - lo) {
             const smallest = list.reduce((a, b) => (b.se.abs < a.se.abs ? b : a));
             list = list.filter(x => x !== smallest);

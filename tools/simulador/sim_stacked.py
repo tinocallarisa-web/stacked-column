@@ -321,6 +321,14 @@ async def hito2(b):
     async def endcmp(pg): return await pg.evaluate("() => Array.from(document.querySelectorAll('.tcsc-endlabel text')).map(t => t.textContent)")
     _, r = await scene(b, "35d_compare_etiquetas_final", dv(V, "Mes", "Marca", ["Litros"], cmp="Litros AA", objects={"chart": {"layout": "percent"}, "legend": {"seriesAs": "end"}}), extra=endcmp)
     check("Compare en etiquetas al final: «nombre % · cambio» (texto neutro si cuota y valor van al revés)", r and all("·" in x for x in r) and not any("parad" in x.lower() for x in r), str(r[:4]))
+    # Etiquetas al final con Compare en 100 % a 440 / 470 / 520 px: nunca se cortan (forma corta del cambio o vuelve la leyenda)
+    async def endw(pg): return await pg.evaluate("() => ({ el: Array.from(document.querySelectorAll('.tcsc-endlabel text')).map(t => t.textContent), leg: document.querySelectorAll('.tcsc-legend g[data-series]').length })")
+    for w in (440, 470, 520):
+        tt, r = await scene(b, f"35f_compare_final_{w}", dv(V, "Mes", "Marca", ["Litros"], cmp="Litros AA", objects={"chart": {"layout": "percent"}, "legend": {"seriesAs": "end"}}), w, 380, extra=endw)
+        out = [x["t"] for x in tt if x["r"]["width"] > 0 and (x["r"]["right"] > w + 0.5 or x["r"]["left"] < -0.5)]
+        iso = [x for x in r["el"] if x.startswith("Isonord")]
+        check(f"etiquetas al final con Compare a {w} px: ningún texto fuera; cada serie identificada (etiqueta o leyenda)",
+              not out and (len(r["el"]) == 9 or r["leg"] >= 9), f"fuera={out} etiquetas={len(r['el'])} leyenda={r['leg']} Isonord={iso}")
     async def order(pg): return await pg.evaluate("() => Array.from(document.querySelectorAll('.tcsc-endlabel text, .tcsc-legend g[data-series] text')).map(t => t.textContent)")
     _, r = await scene(b, "35e_orden_por_cambio", dv(V, "Mes", "Marca", ["Litros"], cmp="Litros AA", objects={"chart": {"stackOrder": "change"}, "legend": {"seriesAs": "legend"}}), extra=order)
     check("Sort by change (Pro): la pila cambia de orden respecto al total", bool(r) and r[:4] != ["Aigua Serena", "Nord Cola", "Nord", "Nord 0,0"], str(r[:4]))
