@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """Traducciones propias del Stacked Column & Bar Chart (hito 1).
 
-Hito 1: español completo; los otros nueve idiomas (pt, fr, de, it, nl, pl, ja, zh, ko) quedan con el INGLÉS de reserva
-en los textos nuevos (los textos comunes heredados de Box/Radar/Marimekko sí van traducidos). Se completan antes del
-envío (SPEC §6: 12 idiomas). Orden de cada fila en i18n.py: es, pt, fr, de, it, nl, pl, ja, zh, ko.
+Español en ES; los otros nueve idiomas (pt, fr, de, it, nl, pl, ja, zh, ko) en i18n_stacked_full.P (hito 2). Los
+textos comunes heredados de Box/Radar/Marimekko vienen traducidos de i18n.py. Orden de cada fila en i18n.py: es, pt, fr, de, it, nl, pl, ja, zh, ko.
 """
 
 ES = {
@@ -129,7 +128,9 @@ ES = {
     "sort by change in mix": "orden por cambio de mezcla",
 }
 
-S = {en: [es] + [en] * 9 for en, es in ES.items()}
+# Hito 2: los nueve idiomas restantes (tools/i18n_stacked_full.py). Lo que faltara ahí quedaría con inglés de reserva.
+from i18n_stacked_full import P
+S = {en: [es] + (P[en] if en in P else [en] * 9) for en, es in ES.items()}
 # Nombres de estilo: nombres propios, iguales en todos los idiomas.
 for _n in ("Boardroom", "Ledger", "Editorial", "Signal", "Aurora", "Terrace"):
     S[_n + " (Pro)"] = [_n + " (Pro)"] * 10
