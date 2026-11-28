@@ -116,7 +116,7 @@ async def run_pro(b):
     check("100 %: etiquetas en %", lab and all("%" in x for x in lab), str(lab[:5]))
     tt, _ = await scene(b, "03_clustered", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"layout": "clustered"}}))
     leg = texts_of(tt, "tcsc-legend")
-    check("Clustered: 6 series + Others por defecto", len([x for x in leg if x]) == 7, str(leg))
+    check("Clustered: 8 series + Others por defecto, el mismo «Otros» que en Stacked (Tino 28-11)", len([x for x in leg if x]) == 9 and leg[-1] == "Others", str(leg))
     await scene(b, "03b_clustered_sigma", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"layout": "clustered"}, "totals": {"clustered": True}}))
     await scene(b, "04_barras", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"orientation": "bars"}}))
     tt, _ = await scene(b, "05_negativos_stacked", dv(V, "Mes", "Marca", [VS]))

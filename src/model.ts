@@ -10,7 +10,7 @@
  *  - Compare with: una serie nueva llega con 0 (no ∅): compare 0 con valor > 0 = «new».
  *
  * «Otros» es GLOBAL y estable: el ranking de series se hace con el total absoluto de todo el visual (todas las columnas
- * y todos los paneles), así que el conjunto es el mismo en cada columna, panel y modo (salvo el tope automático, 8 u 6).
+ * y todos los paneles), así que el conjunto es el mismo en cada columna, panel y modo (tope por defecto 8 en los tres modos: decisión de Tino 28-11).
  */
 
 export const OTHERS = "\u0000others";

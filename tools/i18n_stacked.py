@@ -56,7 +56,7 @@ ES = {
     "Read the mix": "Leer la mezcla",
     "Segment border color": "Color del borde del segmento",
     "Segment border width": "Grosor del borde del segmento",
-    "Show at most (0 = automatic: 8, Clustered 6)": "Mostrar como máximo (0 = automático: 8; agrupado, 6)",
+    "Show at most (series with a name)": "Mostrar como máximo (series con nombre)",
     "Showing {0} of {1} series from the first {2} rows; Others is incomplete.": "Se muestran {0} de {1} series de las primeras {2} filas; Otros está incompleto.",
     "Small multiples with totals in every panel, the six collection styles and the change in mix against a prior period.":
         "Múltiplos pequeños con totales en cada panel, los seis estilos de la colección y el cambio de mezcla frente a un periodo anterior.",

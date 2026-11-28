@@ -61,7 +61,7 @@ OBJECTS = [
     ]),
     ("series", "Series", [
         ("fill", "Color", "colorfx"),
-        ("maxSeries", "Show at most (0 = automatic: 8, Clustered 6)", "num"),
+        ("maxSeries", "Show at most (series with a name)", "num"),
         ("groupBelow", "Group below %", "num"),
         ("othersLabel", "Others label", "text"),
         ("othersColor", "Others color", "color"),

@@ -47,7 +47,7 @@
   "Enum_ts_posneg": "Positive and negative",
   "Obj_series": "系列",
   "Prop_series_fill": "颜色",
-  "Prop_series_maxSeries": "Show at most (0 = automatic: 8, Clustered 6)",
+  "Prop_series_maxSeries": "Show at most (series with a name)",
   "Prop_series_groupBelow": "Group below %",
   "Prop_series_othersLabel": "“其他”标签",
   "Prop_series_othersColor": "“其他”颜色",

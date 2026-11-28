@@ -356,7 +356,7 @@
           }
         },
         "maxSeries": {
-          "displayName": "Show at most (0 = automatic: 8, Clustered 6)",
+          "displayName": "Show at most (series with a name)",
           "displayNameKey": "Prop_series_maxSeries",
           "type": {
             "numeric": true

@@ -47,7 +47,7 @@
   "Enum_ts_posneg": "Positive and negative",
   "Obj_series": "Séries",
   "Prop_series_fill": "Couleur",
-  "Prop_series_maxSeries": "Show at most (0 = automatic: 8, Clustered 6)",
+  "Prop_series_maxSeries": "Show at most (series with a name)",
   "Prop_series_groupBelow": "Group below %",
   "Prop_series_othersLabel": "Libellé Autres",
   "Prop_series_othersColor": "Couleur Autres",

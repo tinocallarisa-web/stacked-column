@@ -105,7 +105,7 @@ interface Settings {
 const DEFAULTS: Settings = {
     template: "report", guide: true,
     layout: "stacked", orientation: "auto", gap: 30, stackOrder: "total", categoryOrder: "axis", totalShows: "net",
-    maxSeries: 0, groupBelow: 2, othersLabel: "", othersColor: "#B3B0AD", borderColor: "#FFFFFF", borderWidth: 1,
+    maxSeries: 8, groupBelow: 2, othersLabel: "", othersColor: "#B3B0AD", borderColor: "#FFFFFF", borderWidth: 1,
     labels: true, labelContent: "auto", labelFontFamily: FONT_STACK, labelFontSize: TEXT_DEFAULTS.dataLabel, labelBold: false, labelColor: "",
     labelUnits: "auto", labelPctDecimals: 0, labelHideBelow: 3,
     totals: true, totalsFontFamily: FONT_STACK, totalsFontSize: TEXT_DEFAULTS.dataLabel, totalsBold: true, totalsColor: "", totalsClustered: false,
@@ -625,7 +625,7 @@ export class Visual implements IVisual {
             values: c.values as unknown[], highlights: (c.highlights as unknown[]) || null,
             format: this.formatOf(c), rowFormat: (i: number) => this.rowFormat(c, i),
         }));
-        const auto = this.mode === "clustered" ? 6 : 8;
+        // «Otros» igual en los tres modos (Tino, 28-11): 8 por defecto también en Clustered; quien quiera menos lo baja.
         const model = buildModel({
             n,
             colKey: catCols.length === 1 ? (i => this.keyVal(catCols[0].values[i])) : (i => catCols.map(c => this.keyVal(c.values[i])).join("\u0002")),
@@ -634,7 +634,7 @@ export class Visual implements IVisual {
             panelName: panelCol ? (i => this.label(panelCol, panelCol.values[i])) : null,
             measures,
             cmp: cmpCol ? (cmpCol.values as unknown[]) : null,
-            maxSeries: s.maxSeries > 0 ? clamp(Math.round(s.maxSeries), 1, 60) : auto,
+            maxSeries: s.maxSeries > 0 ? clamp(Math.round(s.maxSeries), 1, 60) : 8,
             groupBelow: clamp(s.groupBelow, 0, 50) / 100,
             stackOrder: s.stackOrder, categoryOrder: s.categoryOrder,
             othersLabel: String(s.othersLabel || "").trim() || this.t("UI_Others", "Others"),
@@ -2095,7 +2095,7 @@ export class Visual implements IVisual {
             ]),
             card("series", "Series", [
                 ...seriesColors,
-                num("series", "maxSeries", "Show at most (0 = automatic: 8, Clustered 6)", s.maxSeries),
+                num("series", "maxSeries", "Show at most (series with a name)", s.maxSeries),
                 num("series", "groupBelow", "Group below %", s.groupBelow),
                 txt("series", "othersLabel", "Others label", s.othersLabel),
                 col("series", "othersColor", "Others color", s.othersColor),
