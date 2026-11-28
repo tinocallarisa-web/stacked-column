@@ -106,6 +106,7 @@
   "Obj_smallMultiples": "Małe wielokrotności",
   "Prop_smallMultiples_columns": "Kolumny (0 = automatycznie)",
   "Prop_smallMultiples_gap": "Odstęp między panelami",
+  "Prop_smallMultiples_titleFontFamily": "Czcionka tytułu",
   "Prop_smallMultiples_titleSize": "Rozmiar tytułu",
   "Prop_smallMultiples_titleColor": "Kolor tytułu",
   "Prop_smallMultiples_titleBold": "Pogrubiony tytuł",

@@ -106,6 +106,7 @@
   "Obj_smallMultiples": "Small multiples",
   "Prop_smallMultiples_columns": "Columns (0 = automatic)",
   "Prop_smallMultiples_gap": "Space between panels",
+  "Prop_smallMultiples_titleFontFamily": "Title font",
   "Prop_smallMultiples_titleSize": "Title size",
   "Prop_smallMultiples_titleColor": "Title color",
   "Prop_smallMultiples_titleBold": "Bold title",

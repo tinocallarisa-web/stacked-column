@@ -106,6 +106,7 @@
   "Obj_smallMultiples": "小型序列图",
   "Prop_smallMultiples_columns": "列 (0 = 自动)",
   "Prop_smallMultiples_gap": "面板间距",
+  "Prop_smallMultiples_titleFontFamily": "标题字体",
   "Prop_smallMultiples_titleSize": "标题大小",
   "Prop_smallMultiples_titleColor": "标题颜色",
   "Prop_smallMultiples_titleBold": "标题加粗",

@@ -106,6 +106,7 @@
   "Obj_smallMultiples": "작은 배수",
   "Prop_smallMultiples_columns": "열(0 = 자동)",
   "Prop_smallMultiples_gap": "패널 간 간격",
+  "Prop_smallMultiples_titleFontFamily": "제목 글꼴",
   "Prop_smallMultiples_titleSize": "제목 크기",
   "Prop_smallMultiples_titleColor": "제목 색",
   "Prop_smallMultiples_titleBold": "굵은 제목",

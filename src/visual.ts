@@ -95,7 +95,7 @@ interface Settings {
     valueAxisTitle: boolean; valueAxisTitleText: string;
     catAxis: boolean; catAxisFontFamily: string; catAxisFontSize: number; catAxisColor: string; catAxisTitle: boolean; catAxisTitleText: string;
     legend: boolean; legendPos: string; legendFontFamily: string; legendFontSize: number; legendColor: string;
-    smCols: number; smGap: number; smTitleSize: number; smTitleColor: string; smTitleBold: boolean; smTitleAlign: string;
+    smCols: number; smGap: number; smTitleFontFamily: string; smTitleSize: number; smTitleColor: string; smTitleBold: boolean; smTitleAlign: string;
     smBackground: string; smBorder: boolean; smBorderColor: string;
     hcMode: string; patterns: boolean; dataPatterns: boolean; a11yFocusColor: string; a11yFocusWidth: number; minTextSize: number;
     background: string;
@@ -113,7 +113,7 @@ const DEFAULTS: Settings = {
     valueAxisTitle: false, valueAxisTitleText: "",
     catAxis: true, catAxisFontFamily: FONT_STACK, catAxisFontSize: TEXT_DEFAULTS.axis, catAxisColor: "#605E5C", catAxisTitle: false, catAxisTitleText: "",
     legend: true, legendPos: "top", legendFontFamily: FONT_STACK, legendFontSize: TEXT_DEFAULTS.legend, legendColor: "#605E5C",
-    smCols: 0, smGap: 8, smTitleSize: TEXT_DEFAULTS.smTitle, smTitleColor: "#252423", smTitleBold: true, smTitleAlign: "left",
+    smCols: 0, smGap: 8, smTitleFontFamily: FONT_STACK, smTitleSize: TEXT_DEFAULTS.smTitle, smTitleColor: "#252423", smTitleBold: true, smTitleAlign: "left",
     smBackground: "", smBorder: false, smBorderColor: "#E1DFDD",
     hcMode: "auto", patterns: true, dataPatterns: false, a11yFocusColor: "#1F4E80", a11yFocusWidth: 2, minTextSize: TEXT_DEFAULTS.minText,
     background: "",
@@ -138,7 +138,7 @@ const PROPS: Record<keyof Settings, [string, string]> = {
     catAxisColor: ["categoryAxis", "color"], catAxisTitle: ["categoryAxis", "showTitle"], catAxisTitleText: ["categoryAxis", "titleText"],
     legend: ["legend", "show"], legendPos: ["legend", "position"], legendFontFamily: ["legend", "fontFamily"], legendFontSize: ["legend", "fontSize"],
     legendColor: ["legend", "color"],
-    smCols: ["smallMultiples", "columns"], smGap: ["smallMultiples", "gap"], smTitleSize: ["smallMultiples", "titleSize"],
+    smCols: ["smallMultiples", "columns"], smGap: ["smallMultiples", "gap"], smTitleFontFamily: ["smallMultiples", "titleFontFamily"], smTitleSize: ["smallMultiples", "titleSize"],
     smTitleColor: ["smallMultiples", "titleColor"], smTitleBold: ["smallMultiples", "titleBold"], smTitleAlign: ["smallMultiples", "titleAlign"],
     smBackground: ["smallMultiples", "background"], smBorder: ["smallMultiples", "border"], smBorderColor: ["smallMultiples", "borderColor"],
     hcMode: ["accessibility", "highContrast"], patterns: ["accessibility", "patterns"], dataPatterns: ["accessibility", "dataPatterns"],
@@ -247,7 +247,7 @@ interface Cell extends MCell { ids: ISelectionId[]; tips: { name: string; value:
 interface ProFeature { id: string; label: string; }
 interface HC { on: boolean; fg: string; bg: string; sel: string; }
 interface Fonts { lab: number; tot: number; va: number; ca: number; leg: number; sm: number; note: number;
-    fLab: string; fTot: string; fVa: string; fCa: string; fLeg: string; }
+    fLab: string; fTot: string; fVa: string; fCa: string; fLeg: string; fSm: string; }
 
 // ─── Visual ───────────────────────────────────────────────────────────────────
 
@@ -796,7 +796,7 @@ export class Visual implements IVisual {
             lab: this.fz(s.labelFontSize), tot: this.fz(s.totalsFontSize), va: this.fz(s.valueAxisFontSize), ca: this.fz(s.catAxisFontSize),
             leg: this.fz(s.legendFontSize), sm: this.fz(s.smTitleSize), note: this.fz(TEXT_DEFAULTS.note),
             fLab: this.fam(s.labelFontFamily), fTot: this.fam(s.totalsFontFamily), fVa: this.fam(s.valueAxisFontFamily),
-            fCa: this.fam(s.catAxisFontFamily), fLeg: this.fam(s.legendFontFamily),
+            fCa: this.fam(s.catAxisFontFamily), fLeg: this.fam(s.legendFontFamily), fSm: this.fam(s.smTitleFontFamily),
         };
     }
 
@@ -1073,9 +1073,9 @@ export class Visual implements IVisual {
                         fill: s.smBackground && !hc.on ? s.smBackground : "none", stroke: s.smBorder ? (hc.on ? hc.fg : s.smBorderColor) : "none" }, g);
                 }
                 const center = s.smTitleAlign === "center";
-                const t = this.el("text", { x: center ? cellW / 2 : 6, y: F.sm + 3, "text-anchor": center ? "middle" : "start", "font-size": F.sm, "font-family": FONT_STACK,
+                const t = this.el("text", { x: center ? cellW / 2 : 6, y: F.sm + 3, "text-anchor": center ? "middle" : "start", "font-size": F.sm, "font-family": F.fSm,
                     "font-weight": s.smTitleBold ? 600 : 400, fill: hc.on ? hc.fg : s.smTitleColor }, g);
-                t.textContent = this.fit(panel, F.sm, cellW - 12);
+                t.textContent = this.fit(panel, F.sm, cellW - 12, F.fSm);
                 tH = F.sm + 7;
             }
             const pg = this.el("g", { transform: `translate(0,${tH})` }, g);
@@ -2064,10 +2064,11 @@ export class Visual implements IVisual {
                 control: { type: powerbi.visuals.FormattingComponent.Dropdown, properties: { descriptor: d(obj, prop), value: list.find(x => x.value === v) ?? list[0], items: list } as any } };
         };
         /** Fuente con el control de Power BI (FontPicker + tamaño en pt + negrita): norma de tipografía de la cartera. */
-        const font = (obj: string, family: string, size: number, bold?: boolean) => {
-            const props: any = { fontFamily: { descriptor: d(obj, "fontFamily"), value: family || FONT_STACK }, fontSize: { descriptor: d(obj, "fontSize"), value: size } };
-            if (bold !== undefined) props.bold = { descriptor: d(obj, "bold"), value: bold };
-            return { uid: `${obj}_font`, displayName: T("UI_Font", "Font"), control: { type: powerbi.visuals.FormattingComponent.FontControl, properties: props } };
+        const font = (obj: string, family: string, size: number, bold?: boolean,
+            names: [string, string, string] = ["fontFamily", "fontSize", "bold"], label: [string, string] = ["UI_Font", "Font"]) => {
+            const props: any = { fontFamily: { descriptor: d(obj, names[0]), value: family || FONT_STACK }, fontSize: { descriptor: d(obj, names[1]), value: size } };
+            if (bold !== undefined) props.bold = { descriptor: d(obj, names[2]), value: bold };
+            return { uid: `${obj}_${names[0]}`, displayName: T(label[0], label[1]), control: { type: powerbi.visuals.FormattingComponent.FontControl, properties: props } };
         };
         const descOf = (sl: any) => sl.control.type === powerbi.visuals.FormattingComponent.FontControl
             ? Object.keys(sl.control.properties).map(k => sl.control.properties[k].descriptor) : [sl.control.properties.descriptor];
@@ -2143,9 +2144,9 @@ export class Visual implements IVisual {
             card("smallMultiples", "Small multiples", [
                 num("smallMultiples", "columns", "Columns (0 = automatic)", s.smCols),
                 num("smallMultiples", "gap", "Space between panels", s.smGap),
-                num("smallMultiples", "titleSize", "Title size", s.smTitleSize),
+                // Título del panel: FontControl con los nombres internos de siempre (titleSize, titleBold) + titleFontFamily.
+                font("smallMultiples", s.smTitleFontFamily, s.smTitleSize, s.smTitleBold, ["titleFontFamily", "titleSize", "titleBold"], ["Prop_smallMultiples_titleFontFamily", "Title font"]),
                 col("smallMultiples", "titleColor", "Title color", s.smTitleColor),
-                tog("smallMultiples", "titleBold", "Bold title", s.smTitleBold),
                 dd("smallMultiples", "titleAlign", "Title alignment", s.smTitleAlign, [["left", "Enum_al_left", "Left"], ["center", "Enum_al_center", "Center"]]),
                 col("smallMultiples", "background", "Panel background", s.smBackground),
                 tog("smallMultiples", "border", "Panel border", s.smBorder),

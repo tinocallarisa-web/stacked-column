@@ -115,6 +115,7 @@ OBJECTS = [
     ("smallMultiples", "Small multiples", [
         ("columns", "Columns (0 = automatic)", "num"),
         ("gap", "Space between panels", "num"),
+        ("titleFontFamily", "Title font", "font"),
         ("titleSize", "Title size", "size"),
         ("titleColor", "Title color", "color"),
         ("titleBold", "Bold title", "bool"),

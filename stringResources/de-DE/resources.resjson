@@ -106,6 +106,7 @@
   "Obj_smallMultiples": "Kleine Vielfache",
   "Prop_smallMultiples_columns": "Spalten (0 = automatisch)",
   "Prop_smallMultiples_gap": "Abstand zwischen Feldern",
+  "Prop_smallMultiples_titleFontFamily": "Titelschriftart",
   "Prop_smallMultiples_titleSize": "Titelgröße",
   "Prop_smallMultiples_titleColor": "Titelfarbe",
   "Prop_smallMultiples_titleBold": "Fetter Titel",

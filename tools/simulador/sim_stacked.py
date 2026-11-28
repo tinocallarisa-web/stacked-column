@@ -144,6 +144,24 @@ async def run_pro(b):
     await scene(b, "12_estilo_aurora", dv(V, "Mes", "Marca", ["Litros"], objects={"style": {"template": "aurora"}}))
     await scene(b, "13_alto_contraste", dv(V, "Mes", "Marca", ["Litros"], objects={"accessibility": {"highContrast": "on"}}))
     await scene(b, "14_small_multiples_pro", dv(V, "Mes", "Marca", ["Litros"], panel="Canal"))
+    # Fuente del título de small multiples (FontControl: titleFontFamily + titleSize + titleBold)
+    async def smfont(pg):
+        t = await pg.evaluate("() => { const t = Array.from(document.querySelectorAll('svg text')).find(x => x.textContent === 'AFH'); return t ? [t.getAttribute('font-family'), t.getAttribute('font-size'), t.getAttribute('font-weight')] : null; }")
+        fm = await pg.evaluate("() => __v.getFormattingModel()")
+        sl = [x for c in fm["cards"] if c["uid"] == "smallMultiples_card" for g in c["groups"] for x in g["slices"]]
+        fc = [x for x in sl if x["control"]["type"] == "FontControl"]
+        loose = [x["uid"] for x in sl if x["uid"] in ("smallMultiples_titleSize", "smallMultiples_titleBold")]
+        return t, fc, loose
+    _, r = await scene(b, "14b_sm_fuente_titulo", dv(V, "Mes", "Marca", ["Litros"], panel="Canal",
+                       objects={"smallMultiples": {"titleFontFamily": "Courier New", "titleSize": 14, "titleBold": False}}), extra=smfont)
+    t, fc, loose = r
+    props = fc[0]["control"]["properties"] if fc else {}
+    check("SM: título con la fuente, el tamaño (14 pt = 18,7 px) y sin negrita del panel", bool(t) and t[0] == "Courier New" and abs(float(t[1]) - 18.67) < 0.1 and t[2] == "400", str(t))
+    check("SM: FontControl con titleFontFamily / titleSize / titleBold, sin slices sueltos", bool(fc) and props["fontFamily"]["descriptor"]["propertyName"] == "titleFontFamily"
+          and props["fontSize"]["descriptor"]["propertyName"] == "titleSize" and props["bold"]["descriptor"]["propertyName"] == "titleBold" and not loose, f"{[x['uid'] for x in fc]} sueltos={loose}")
+    async def smstyle(pg): return await pg.evaluate("() => { const t = Array.from(document.querySelectorAll('svg text')).find(x => x.textContent === 'AFH'); return t && t.getAttribute('font-family'); }")
+    _, r = await scene(b, "14c_sm_estilo_ledger", dv(V, "Mes", "Marca", ["Litros"], panel="Canal", objects={"style": {"template": "ledger"}}), extra=smstyle)
+    check("SM: con Ledger y la fuente por defecto, el título toma la fuente del estilo (Georgia), como las demás", (r or "").startswith("Georgia"), str(r))
     await scene(b, "15_landing", None)
     # Español
     await scene(b, "16_es_percent_negativos", dv(V, "Mes", "Marca", [VS], objects={"chart": {"layout": "percent"}}), opts={"locale": "es-ES"})

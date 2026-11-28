@@ -789,6 +789,15 @@
             "numeric": true
           }
         },
+        "titleFontFamily": {
+          "displayName": "Title font",
+          "displayNameKey": "Prop_smallMultiples_titleFontFamily",
+          "type": {
+            "formatting": {
+              "fontFamily": true
+            }
+          }
+        },
         "titleSize": {
           "displayName": "Title size",
           "displayNameKey": "Prop_smallMultiples_titleSize",

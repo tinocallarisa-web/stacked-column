@@ -96,6 +96,7 @@ ES = {
     "change in mix": "cambio de mezcla",
     "style templates": "estilos",
     "Font": "Fuente",
+    "Title font": "Fuente del título",
     "Text color": "Color del texto",
 }
 
@@ -103,3 +104,11 @@ S = {en: [es] + [en] * 9 for en, es in ES.items()}
 # Nombres de estilo: nombres propios, iguales en todos los idiomas.
 for _n in ("Boardroom", "Ledger", "Editorial", "Signal", "Aurora", "Terrace"):
     S[_n + " (Pro)"] = [_n + " (Pro)"] * 10
+
+# Traducciones completas (12 idiomas) de los textos del selector de fuente. Orden: es, pt, fr, de, it, nl, pl, ja, zh, ko.
+FULL = {
+    "Font": ["Fuente", "Fonte", "Police", "Schriftart", "Carattere", "Lettertype", "Czcionka", "フォント", "字体", "글꼴"],
+    "Title font": ["Fuente del título", "Fonte do título", "Police du titre", "Titelschriftart", "Carattere del titolo",
+                   "Lettertype titel", "Czcionka tytułu", "タイトルのフォント", "标题字体", "제목 글꼴"],
+}
+S.update(FULL)

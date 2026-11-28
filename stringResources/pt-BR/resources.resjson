@@ -106,6 +106,7 @@
   "Obj_smallMultiples": "Múltiplos pequenos",
   "Prop_smallMultiples_columns": "Colunas (0 = automático)",
   "Prop_smallMultiples_gap": "Espaço entre painéis",
+  "Prop_smallMultiples_titleFontFamily": "Fonte do título",
   "Prop_smallMultiples_titleSize": "Tamanho do título",
   "Prop_smallMultiples_titleColor": "Cor do título",
   "Prop_smallMultiples_titleBold": "Título em negrito",

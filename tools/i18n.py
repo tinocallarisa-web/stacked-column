@@ -258,9 +258,10 @@ T.update(R)
 from i18n_marimekko import M
 T.update(M)
 # Stacked Column (hito 1): solo añade lo que falta; lo común ya traducido no se pisa con el inglés de reserva.
-from i18n_stacked import S
+from i18n_stacked import S, FULL
 for _k, _v in S.items():
     T.setdefault(_k, _v)
+T.update(FULL)
 
 def main():
     caps = json.load(io.open(os.path.join(ROOT, "tools", "caps_en.json"), encoding="utf-8"))

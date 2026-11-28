@@ -106,6 +106,7 @@
   "Obj_smallMultiples": "Kleine veelvouden",
   "Prop_smallMultiples_columns": "Kolommen (0 = automatisch)",
   "Prop_smallMultiples_gap": "Ruimte tussen panelen",
+  "Prop_smallMultiples_titleFontFamily": "Lettertype titel",
   "Prop_smallMultiples_titleSize": "Titelgrootte",
   "Prop_smallMultiples_titleColor": "Titelkleur",
   "Prop_smallMultiples_titleBold": "Vette titel",
