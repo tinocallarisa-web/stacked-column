@@ -54,13 +54,17 @@ OBJECTS = [
                                          ("bars", "Enum_or_bars", "Bars"))),
         ("gap", "Gap between groups %", "num"),
         ("stackOrder", "Stack order", E(("total", "Enum_so_total", "By total (largest at the base)"), ("model", "Enum_so_model", "Model order"),
-                                        ("name", "Enum_so_name", "By name"))),
+                                        ("name", "Enum_so_name", "By name"), ("change", "Enum_so_change", "By change in mix (Pro)"))),
         ("categoryOrder", "Category order", E(("axis", "Enum_co_axis", "Axis order"), ("total", "Enum_co_total", "By total"),
                                               ("name", "Enum_co_name", "By name"))),
         ("totalShows", "Total shows", E(("net", "Enum_ts_net", "Net"), ("posneg", "Enum_ts_posneg", "Positive and negative"))),
     ]),
     ("series", "Series", [
         ("fill", "Color", "colorfx"),
+        # fx: regla por fila (ConstantOrRule + selector comodín + altConstantValueSelector null); llega en objects[i].series.cellColor
+        ("cellColor", "Segment color (fx)", "colorfx"),
+        ("baseline", "Baseline series (Pro): name of a series", "text"),
+        ("baselineHover", "Preview the baseline on legend hover (Pro)", "bool"),
         ("maxSeries", "Show at most (series with a name)", "num"),
         ("groupBelow", "Group below %", "num"),
         ("othersLabel", "Others label", "text"),
@@ -80,6 +84,15 @@ OBJECTS = [
         ("pctDecimals", "Decimals of the %", "num"),
         ("hideBelow", "Hide below % of the column", "num"),
     ]),
+    ("seriesLabels", "Series labels", [
+        ("position", "Show series as", E(("auto", "Enum_sl_auto", "Auto (end labels when there is room)"), ("end", "Enum_sl_end", "Labels at the end"),
+                                         ("legend", "Enum_sl_legend", "Legend"), ("both", "Enum_sl_both", "Both"))),
+        ("percent", "Show the % of the column", "bool"),
+        ("fontFamily", "Font", "font"),
+        ("fontSize", "Text size", "size"),
+        ("bold", "Bold", "bool"),
+        ("color", "Text color", "color"),
+    ]),
     ("totals", "Totals", [
         ("show", "Show", "bool"),
         ("fontFamily", "Font", "font"),
@@ -87,6 +100,22 @@ OBJECTS = [
         ("bold", "Bold", "bool"),
         ("color", "Text color (empty = automatic)", "color"),
         ("clustered", "Group total in Clustered", "bool"),
+    ]),
+    ("connectors", "Series lines", [
+        ("show", "Show", E(("auto", "Enum_cn_auto", "Auto (100% with dates, up to 24 columns)"), ("on", "Enum_cn_on", "On"), ("off", "Enum_cn_off", "Off"))),
+        ("color", "Line color (empty = automatic)", "color"),
+    ]),
+    ("compare", "Compare with", [
+        ("show", "Show the change in mix (Pro)", "bool"),
+        ("changeShown", "Change shown", E(("auto", "Enum_cs_auto", "Auto (100%: pp, Stacked: value)"), ("pp", "Enum_cs_pp", "Share (pp)"),
+                                          ("value", "Enum_cs_value", "Value"), ("both", "Enum_cs_both", "Both"))),
+    ]),
+    ("referenceLines", "Reference lines", [
+        ("constShow", "Constant line", "bool"),
+        ("constValue", "Value (in 100%: percent)", "num"),
+        ("constLabel", "Label", "text"),
+        ("meanShow", "Average of the totals (Stacked)", "bool"),
+        ("color", "Line color (empty = automatic)", "color"),
     ]),
     ("valueAxis", "Value axis", [
         ("show", "Show", "bool"),

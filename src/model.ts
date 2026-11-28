@@ -148,6 +148,14 @@ export function buildModel(inp: ModelIn): Model {
         }
     }
     const grandAbs = serOrder.reduce((t, k) => t + serAbs.get(k), 0);
+    // Compare with (Pro): total absoluto de cada serie en el periodo de comparación, para ordenar por cambio de mezcla.
+    const serCmp = new Map<string, number>();
+    if (!byMeasure && inp.cmp) for (let i = 0; i < n; i++) {
+        const cv = num(inp.cmp[i]);
+        if (cv !== null) { const k = keyOf(i, 0); serCmp.set(k, (serCmp.get(k) ?? 0) + Math.abs(cv)); }
+    }
+    const grandCmp = Array.from(serCmp.values()).reduce((t, v) => t + v, 0);
+    const dShare = (k: string) => (grandAbs ? serAbs.get(k) / grandAbs : 0) - (grandCmp ? (serCmp.get(k) ?? 0) / grandCmp : 0);
     const ranked = serOrder.slice().sort((a, b) => serAbs.get(b) - serAbs.get(a));
     const rankOf = new Map(ranked.map((k, i) => [k, i]));
 
@@ -164,6 +172,7 @@ export function buildModel(inp: ModelIn): Model {
     let ordered: string[];
     if (inp.stackOrder === "model") ordered = serOrder.filter(k => namedSet.has(k));
     else if (inp.stackOrder === "name") ordered = named.slice().sort((a, b) => byName(nameByKey.get(a), nameByKey.get(b)));
+    else if (inp.stackOrder === "change" && grandCmp > 0) ordered = named.slice().sort((a, b) => dShare(b) - dShare(a));
     else ordered = ranked.filter(k => namedSet.has(k));
     const hiddenKeys = ranked.filter(k => !namedSet.has(k));
     const series: MSeries[] = ordered.map(k => ({

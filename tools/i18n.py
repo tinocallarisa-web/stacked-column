@@ -9,7 +9,8 @@ import io, json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 L = ["es-ES", "pt-BR", "fr-FR", "de-DE", "it-IT", "nl-NL", "pl-PL", "ja-JP", "zh-CN", "ko-KR"]
 
-FEAT = {"Feat_panel": "small multiples", "Feat_comparison": "change in mix", "Feat_style": "style templates"}
+FEAT = {"Feat_panel": "small multiples", "Feat_comparison": "change in mix", "Feat_style": "style templates",
+        "Feat_baseline": "baseline series", "Feat_sortChange": "sort by change in mix"}
 
 T = {
 # roles

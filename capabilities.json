@@ -293,6 +293,11 @@
                 "value": "name",
                 "displayName": "By name",
                 "displayNameKey": "Enum_so_name"
+              },
+              {
+                "value": "change",
+                "displayName": "By change in mix (Pro)",
+                "displayNameKey": "Enum_so_change"
               }
             ]
           }
@@ -353,6 +358,31 @@
                 "color": true
               }
             }
+          }
+        },
+        "cellColor": {
+          "displayName": "Segment color (fx)",
+          "displayNameKey": "Prop_series_cellColor",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "baseline": {
+          "displayName": "Baseline series (Pro): name of a series",
+          "displayNameKey": "Prop_series_baseline",
+          "type": {
+            "text": true
+          }
+        },
+        "baselineHover": {
+          "displayName": "Preview the baseline on legend hover (Pro)",
+          "displayNameKey": "Prop_series_baselineHover",
+          "type": {
+            "bool": true
           }
         },
         "maxSeries": {
@@ -531,6 +561,83 @@
         }
       }
     },
+    "seriesLabels": {
+      "displayName": "Series labels",
+      "displayNameKey": "Obj_seriesLabels",
+      "properties": {
+        "position": {
+          "displayName": "Show series as",
+          "displayNameKey": "Prop_seriesLabels_position",
+          "type": {
+            "enumeration": [
+              {
+                "value": "auto",
+                "displayName": "Auto (end labels when there is room)",
+                "displayNameKey": "Enum_sl_auto"
+              },
+              {
+                "value": "end",
+                "displayName": "Labels at the end",
+                "displayNameKey": "Enum_sl_end"
+              },
+              {
+                "value": "legend",
+                "displayName": "Legend",
+                "displayNameKey": "Enum_sl_legend"
+              },
+              {
+                "value": "both",
+                "displayName": "Both",
+                "displayNameKey": "Enum_sl_both"
+              }
+            ]
+          }
+        },
+        "percent": {
+          "displayName": "Show the % of the column",
+          "displayNameKey": "Prop_seriesLabels_percent",
+          "type": {
+            "bool": true
+          }
+        },
+        "fontFamily": {
+          "displayName": "Font",
+          "displayNameKey": "Prop_seriesLabels_fontFamily",
+          "type": {
+            "formatting": {
+              "fontFamily": true
+            }
+          }
+        },
+        "fontSize": {
+          "displayName": "Text size",
+          "displayNameKey": "Prop_seriesLabels_fontSize",
+          "type": {
+            "formatting": {
+              "fontSize": true
+            }
+          }
+        },
+        "bold": {
+          "displayName": "Bold",
+          "displayNameKey": "Prop_seriesLabels_bold",
+          "type": {
+            "bool": true
+          }
+        },
+        "color": {
+          "displayName": "Text color",
+          "displayNameKey": "Prop_seriesLabels_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        }
+      }
+    },
     "totals": {
       "displayName": "Totals",
       "displayNameKey": "Obj_totals",
@@ -583,6 +690,132 @@
           "displayNameKey": "Prop_totals_clustered",
           "type": {
             "bool": true
+          }
+        }
+      }
+    },
+    "connectors": {
+      "displayName": "Series lines",
+      "displayNameKey": "Obj_connectors",
+      "properties": {
+        "show": {
+          "displayName": "Show",
+          "displayNameKey": "Prop_connectors_show",
+          "type": {
+            "enumeration": [
+              {
+                "value": "auto",
+                "displayName": "Auto (100% with dates, up to 24 columns)",
+                "displayNameKey": "Enum_cn_auto"
+              },
+              {
+                "value": "on",
+                "displayName": "On",
+                "displayNameKey": "Enum_cn_on"
+              },
+              {
+                "value": "off",
+                "displayName": "Off",
+                "displayNameKey": "Enum_cn_off"
+              }
+            ]
+          }
+        },
+        "color": {
+          "displayName": "Line color (empty = automatic)",
+          "displayNameKey": "Prop_connectors_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "compare": {
+      "displayName": "Compare with",
+      "displayNameKey": "Obj_compare",
+      "properties": {
+        "show": {
+          "displayName": "Show the change in mix (Pro)",
+          "displayNameKey": "Prop_compare_show",
+          "type": {
+            "bool": true
+          }
+        },
+        "changeShown": {
+          "displayName": "Change shown",
+          "displayNameKey": "Prop_compare_changeShown",
+          "type": {
+            "enumeration": [
+              {
+                "value": "auto",
+                "displayName": "Auto (100%: pp, Stacked: value)",
+                "displayNameKey": "Enum_cs_auto"
+              },
+              {
+                "value": "pp",
+                "displayName": "Share (pp)",
+                "displayNameKey": "Enum_cs_pp"
+              },
+              {
+                "value": "value",
+                "displayName": "Value",
+                "displayNameKey": "Enum_cs_value"
+              },
+              {
+                "value": "both",
+                "displayName": "Both",
+                "displayNameKey": "Enum_cs_both"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "referenceLines": {
+      "displayName": "Reference lines",
+      "displayNameKey": "Obj_referenceLines",
+      "properties": {
+        "constShow": {
+          "displayName": "Constant line",
+          "displayNameKey": "Prop_referenceLines_constShow",
+          "type": {
+            "bool": true
+          }
+        },
+        "constValue": {
+          "displayName": "Value (in 100%: percent)",
+          "displayNameKey": "Prop_referenceLines_constValue",
+          "type": {
+            "numeric": true
+          }
+        },
+        "constLabel": {
+          "displayName": "Label",
+          "displayNameKey": "Prop_referenceLines_constLabel",
+          "type": {
+            "text": true
+          }
+        },
+        "meanShow": {
+          "displayName": "Average of the totals (Stacked)",
+          "displayNameKey": "Prop_referenceLines_meanShow",
+          "type": {
+            "bool": true
+          }
+        },
+        "color": {
+          "displayName": "Line color (empty = automatic)",
+          "displayNameKey": "Prop_referenceLines_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
           }
         }
       }
