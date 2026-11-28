@@ -616,6 +616,13 @@
             }
           }
         },
+        "bold": {
+          "displayName": "Bold",
+          "displayNameKey": "Prop_valueAxis_bold",
+          "type": {
+            "bool": true
+          }
+        },
         "color": {
           "displayName": "Text color",
           "displayNameKey": "Prop_valueAxis_color",
@@ -677,6 +684,13 @@
             "formatting": {
               "fontSize": true
             }
+          }
+        },
+        "bold": {
+          "displayName": "Bold",
+          "displayNameKey": "Prop_categoryAxis_bold",
+          "type": {
+            "bool": true
           }
         },
         "color": {

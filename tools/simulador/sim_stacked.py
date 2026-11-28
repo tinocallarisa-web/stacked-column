@@ -179,6 +179,21 @@ async def run_pro(b):
     check("títulos de eje con Ledger y fuente por defecto: Georgia y el color de eje del estilo (#6E6652)", r and all(x[1].startswith("Georgia") and x[2] == "#6E6652" for x in r), str(r))
     _, r = await scene(b, "18d_titulos_eje_alto_contraste", dv(V, "Mes", "Marca", ["Litros"], objects=dict(ax, accessibility={"highContrast": "on"})), extra=tit)
     check("títulos de eje en alto contraste: tinta del tema (#000000)", r and all(x[2] == "#000000" for x in r), str(r))
+    # Negrita de cada eje: etiquetas y título; por defecto 400 (Tino, 28-11)
+    W8 = """() => ({ vt: Array.from(document.querySelectorAll('.tcsc-axis-titles text')).map(t => [t.textContent, t.getAttribute('font-weight')]),
+        va: Array.from(new Set(Array.from(document.querySelectorAll('.tcsc-axis text')).map(t => t.getAttribute('font-weight')))),
+        ca: Array.from(new Set(Array.from(document.querySelectorAll('.tcsc-catlabels text')).map(t => t.getAttribute('font-weight')))) })"""
+    async def w8(pg): return await pg.evaluate(W8)
+    for orient in ("columns", "bars"):
+        for vb, cb in ((False, False), (True, True), (True, False)):
+            objs = {"chart": {"orientation": orient}, "valueAxis": {"showTitle": True}, "categoryAxis": {"showTitle": True}}
+            if vb: objs["valueAxis"]["bold"] = True
+            if cb: objs["categoryAxis"]["bold"] = True
+            _, r = await scene(b, f"19_negrita_{orient}_v{int(vb)}_c{int(cb)}", dv(V, "Mes", "Marca", ["Litros"], objects=objs), extra=w8)
+            ev, ec = ("600" if vb else "400"), ("600" if cb else "400")
+            tit = dict(r["vt"])
+            check(f"negrita ejes ({orient}, valores={'on' if vb else 'off'}, categorías={'on' if cb else 'off'}): etiquetas y título a {ev}/{ec}",
+                  r["va"] == [ev] and r["ca"] == [ec] and tit.get("Litros") == ev and tit.get("Mes") == ec, str(r))
     await scene(b, "15_landing", None)
     # Español
     await scene(b, "16_es_percent_negativos", dv(V, "Mes", "Marca", [VS], objects={"chart": {"layout": "percent"}}), opts={"locale": "es-ES"})

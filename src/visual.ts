@@ -91,9 +91,9 @@ interface Settings {
     labels: boolean; labelContent: string; labelFontFamily: string; labelFontSize: number; labelBold: boolean; labelColor: string;
     labelUnits: string; labelPctDecimals: number; labelHideBelow: number;
     totals: boolean; totalsFontFamily: string; totalsFontSize: number; totalsBold: boolean; totalsColor: string; totalsClustered: boolean;
-    valueAxis: boolean; valueAxisFontFamily: string; valueAxisFontSize: number; valueAxisColor: string; gridlines: boolean;
+    valueAxis: boolean; valueAxisFontFamily: string; valueAxisFontSize: number; valueAxisBold: boolean; valueAxisColor: string; gridlines: boolean;
     valueAxisTitle: boolean; valueAxisTitleText: string;
-    catAxis: boolean; catAxisFontFamily: string; catAxisFontSize: number; catAxisColor: string; catAxisTitle: boolean; catAxisTitleText: string;
+    catAxis: boolean; catAxisFontFamily: string; catAxisFontSize: number; catAxisBold: boolean; catAxisColor: string; catAxisTitle: boolean; catAxisTitleText: string;
     legend: boolean; legendPos: string; legendFontFamily: string; legendFontSize: number; legendColor: string;
     smCols: number; smGap: number; smTitleFontFamily: string; smTitleSize: number; smTitleColor: string; smTitleBold: boolean; smTitleAlign: string;
     smBackground: string; smBorder: boolean; smBorderColor: string;
@@ -109,9 +109,9 @@ const DEFAULTS: Settings = {
     labels: true, labelContent: "auto", labelFontFamily: FONT_STACK, labelFontSize: TEXT_DEFAULTS.dataLabel, labelBold: false, labelColor: "",
     labelUnits: "auto", labelPctDecimals: 0, labelHideBelow: 3,
     totals: true, totalsFontFamily: FONT_STACK, totalsFontSize: TEXT_DEFAULTS.dataLabel, totalsBold: true, totalsColor: "", totalsClustered: false,
-    valueAxis: true, valueAxisFontFamily: FONT_STACK, valueAxisFontSize: TEXT_DEFAULTS.axis, valueAxisColor: "#605E5C", gridlines: true,
+    valueAxis: true, valueAxisFontFamily: FONT_STACK, valueAxisFontSize: TEXT_DEFAULTS.axis, valueAxisBold: false, valueAxisColor: "#605E5C", gridlines: true,
     valueAxisTitle: false, valueAxisTitleText: "",
-    catAxis: true, catAxisFontFamily: FONT_STACK, catAxisFontSize: TEXT_DEFAULTS.axis, catAxisColor: "#605E5C", catAxisTitle: false, catAxisTitleText: "",
+    catAxis: true, catAxisFontFamily: FONT_STACK, catAxisFontSize: TEXT_DEFAULTS.axis, catAxisBold: false, catAxisColor: "#605E5C", catAxisTitle: false, catAxisTitleText: "",
     legend: true, legendPos: "top", legendFontFamily: FONT_STACK, legendFontSize: TEXT_DEFAULTS.legend, legendColor: "#605E5C",
     smCols: 0, smGap: 8, smTitleFontFamily: FONT_STACK, smTitleSize: TEXT_DEFAULTS.smTitle, smTitleColor: "#252423", smTitleBold: true, smTitleAlign: "left",
     smBackground: "", smBorder: false, smBorderColor: "#E1DFDD",
@@ -131,10 +131,10 @@ const PROPS: Record<keyof Settings, [string, string]> = {
     labelHideBelow: ["labels", "hideBelow"],
     totals: ["totals", "show"], totalsFontFamily: ["totals", "fontFamily"], totalsFontSize: ["totals", "fontSize"], totalsBold: ["totals", "bold"],
     totalsColor: ["totals", "color"], totalsClustered: ["totals", "clustered"],
-    valueAxis: ["valueAxis", "show"], valueAxisFontFamily: ["valueAxis", "fontFamily"], valueAxisFontSize: ["valueAxis", "fontSize"],
+    valueAxis: ["valueAxis", "show"], valueAxisFontFamily: ["valueAxis", "fontFamily"], valueAxisFontSize: ["valueAxis", "fontSize"], valueAxisBold: ["valueAxis", "bold"],
     valueAxisColor: ["valueAxis", "color"], gridlines: ["valueAxis", "gridlines"], valueAxisTitle: ["valueAxis", "showTitle"],
     valueAxisTitleText: ["valueAxis", "titleText"],
-    catAxis: ["categoryAxis", "show"], catAxisFontFamily: ["categoryAxis", "fontFamily"], catAxisFontSize: ["categoryAxis", "fontSize"],
+    catAxis: ["categoryAxis", "show"], catAxisFontFamily: ["categoryAxis", "fontFamily"], catAxisFontSize: ["categoryAxis", "fontSize"], catAxisBold: ["categoryAxis", "bold"],
     catAxisColor: ["categoryAxis", "color"], catAxisTitle: ["categoryAxis", "showTitle"], catAxisTitleText: ["categoryAxis", "titleText"],
     legend: ["legend", "show"], legendPos: ["legend", "position"], legendFontFamily: ["legend", "fontFamily"], legendFontSize: ["legend", "fontSize"],
     legendColor: ["legend", "color"],
@@ -783,10 +783,10 @@ export class Visual implements IVisual {
         return ctx.measureText(txt).width;
     }
 
-    private fit(txt: string, px: number, maxW: number, family?: string): string {
-        if (this.tw(txt, px, family) <= maxW) return txt;
+    private fit(txt: string, px: number, maxW: number, family?: string, bold = false): string {
+        if (this.tw(txt, px, family, bold) <= maxW) return txt;
         let lo = 0, hi = txt.length;
-        while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (this.tw(txt.slice(0, m) + "…", px, family) <= maxW) lo = m; else hi = m - 1; }
+        while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (this.tw(txt.slice(0, m) + "…", px, family, bold) <= maxW) lo = m; else hi = m - 1; }
         return lo < 1 ? "" : txt.slice(0, lo) + "…";
     }
 
@@ -1032,19 +1032,20 @@ export class Visual implements IVisual {
             const cTitle = s.catAxisTitle && s.catAxis ? (String(s.catAxisTitleText || "").trim() || this.axisName) : "";
             const bottomT = vertical ? cTitle : vTitle, leftT = vertical ? vTitle : cTitle;
             // Cada título sigue la fuente y el color de su eje (Tino, 28-11): sin control propio en el panel.
-            const vStyle = { fam: F.fVa, color: hc.on ? hc.fg : s.valueAxisColor }, cStyle = { fam: F.fCa, color: hc.on ? hc.fg : s.catAxisColor };
+            // La negrita del eje se aplica a sus etiquetas y a su título (como el nativo); por defecto, peso normal.
+            const vStyle = { fam: F.fVa, color: hc.on ? hc.fg : s.valueAxisColor, bold: s.valueAxisBold }, cStyle = { fam: F.fCa, color: hc.on ? hc.fg : s.catAxisColor, bold: s.catAxisBold };
             const bS = vertical ? cStyle : vStyle, lS = vertical ? vStyle : cStyle;
             if (bottomT) {
-                const t = this.el("text", { x: (W - right) / 2, y: H - bottom - 2, "text-anchor": "middle", "font-size": ft, "font-family": bS.fam, "font-weight": 600, fill: bS.color }, tg);
-                t.textContent = this.fit(bottomT, ft, W - right - 12, bS.fam);
+                const t = this.el("text", { x: (W - right) / 2, y: H - bottom - 2, "text-anchor": "middle", "font-size": ft, "font-family": bS.fam, "font-weight": bS.bold ? 600 : 400, fill: bS.color }, tg);
+                t.textContent = this.fit(bottomT, ft, W - right - 12, bS.fam, bS.bold);
                 this.subSelectable(t, vertical ? "categoryAxis" : "valueAxis", this.t(vertical ? "Obj_categoryAxis" : "Obj_valueAxis", vertical ? "Category axis" : "Value axis"), powerbi.visuals.SubSelectionStylesType.Text);
                 bottom += ft + 5;
             }
             if (leftT) {
                 const cy = top + (H - top - bottom) / 2, bx = ft + 2;
-                const t = this.el("text", { x: bx, y: cy, "text-anchor": "middle", "font-size": ft, "font-family": lS.fam, "font-weight": 600,
+                const t = this.el("text", { x: bx, y: cy, "text-anchor": "middle", "font-size": ft, "font-family": lS.fam, "font-weight": lS.bold ? 600 : 400,
                     transform: `rotate(-90 ${bx} ${cy.toFixed(1)})`, fill: lS.color }, tg);
-                t.textContent = this.fit(leftT, ft, H - top - bottom - 8, lS.fam);
+                t.textContent = this.fit(leftT, ft, H - top - bottom - 8, lS.fam, lS.bold);
                 this.subSelectable(t, vertical ? "valueAxis" : "categoryAxis", this.t(vertical ? "Obj_valueAxis" : "Obj_categoryAxis", vertical ? "Value axis" : "Category axis"), powerbi.visuals.SubSelectionStylesType.Text);
                 left = ft + 7;
             }
@@ -1141,10 +1142,10 @@ export class Visual implements IVisual {
         // Márgenes
         let mL = 2, mR = 4, mT = 3, mB = 2;
         const catLabels = pcols.map(c => labelOf(c.col));
-        const maxCat = showCA ? Math.max(0, ...catLabels.map(l => this.tw(l, F.ca, F.fCa))) : 0;
+        const maxCat = showCA ? Math.max(0, ...catLabels.map(l => this.tw(l, F.ca, F.fCa, s.catAxisBold))) : 0;
         let rotate = false, kStep = 1;
         if (vertical) {
-            if (showVA) mL += Math.min(W * 0.25, Math.max(...tickLabels.map(l => this.tw(l, F.va, F.fVa))) + 6);
+            if (showVA) mL += Math.min(W * 0.25, Math.max(...tickLabels.map(l => this.tw(l, F.va, F.fVa, s.valueAxisBold))) + 6);
             const step = (W - mL - mR) / n;
             if (showCA) {
                 if (maxCat <= step - 3) mB += F.ca + 6;
@@ -1188,8 +1189,8 @@ export class Visual implements IVisual {
             }
             if (showVA) {
                 const t = this.el("text", vertical
-                    ? { x: plot.x - 4, y: p + F.va * 0.35, "text-anchor": "end", "font-size": F.va, "font-family": F.fVa, fill: hc.on ? hc.fg : s.valueAxisColor }
-                    : { x: p, y: plot.y + plot.h + F.va + 2, "text-anchor": k === 0 && p - vr.x < 20 ? "start" : "middle", "font-size": F.va, "font-family": F.fVa, fill: hc.on ? hc.fg : s.valueAxisColor }, ax);
+                    ? { x: plot.x - 4, y: p + F.va * 0.35, "text-anchor": "end", "font-size": F.va, "font-family": F.fVa, "font-weight": s.valueAxisBold ? 600 : 400, fill: hc.on ? hc.fg : s.valueAxisColor }
+                    : { x: p, y: plot.y + plot.h + F.va + 2, "text-anchor": k === 0 && p - vr.x < 20 ? "start" : "middle", "font-size": F.va, "font-family": F.fVa, "font-weight": s.valueAxisBold ? 600 : 400, fill: hc.on ? hc.fg : s.valueAxisColor }, ax);
                 t.textContent = tickLabels[k];
             }
         });
@@ -1381,18 +1382,18 @@ export class Visual implements IVisual {
                 if (vertical) {
                     const yb = plot.y + plot.h + 3;
                     if (!rotate) {
-                        t = this.el("text", { x: cg.b0 + cg.bw / 2, y: yb + F.ca * 0.9, "text-anchor": "middle", "font-size": F.ca, "font-family": F.fCa, fill: ccol }, catG);
+                        t = this.el("text", { x: cg.b0 + cg.bw / 2, y: yb + F.ca * 0.9, "text-anchor": "middle", "font-size": F.ca, "font-family": F.fCa, "font-weight": s.catAxisBold ? 600 : 400, fill: ccol }, catG);
                         t.textContent = full;
                     } else {
                         const cx = cg.b0 + cg.bw / 2;
                         const maxL = Math.min((mB - 6 - (sigma ? F.tot + 9 : 0)) / 0.71, Math.max(0, cx - F.ca * 0.6) / 0.71);
-                        t = this.el("text", { x: cx, y: yb + F.ca * 0.6, "text-anchor": "end", "font-size": F.ca, "font-family": F.fCa, fill: ccol,
+                        t = this.el("text", { x: cx, y: yb + F.ca * 0.6, "text-anchor": "end", "font-size": F.ca, "font-family": F.fCa, "font-weight": s.catAxisBold ? 600 : 400, fill: ccol,
                             transform: `rotate(-45 ${cx.toFixed(1)} ${(yb + F.ca * 0.6).toFixed(1)})` }, catG);
-                        t.textContent = this.fit(full, F.ca, Math.max(10, maxL), F.fCa);
+                        t.textContent = this.fit(full, F.ca, Math.max(10, maxL), F.fCa, s.catAxisBold);
                     }
                 } else {
-                    t = this.el("text", { x: plot.x - 6, y: cg.b0 + cg.bw / 2 + F.ca * 0.35, "text-anchor": "end", "font-size": F.ca, "font-family": F.fCa, fill: ccol }, catG);
-                    t.textContent = this.fit(full, F.ca, Math.max(10, mL - 10), F.fCa);
+                    t = this.el("text", { x: plot.x - 6, y: cg.b0 + cg.bw / 2 + F.ca * 0.35, "text-anchor": "end", "font-size": F.ca, "font-family": F.fCa, "font-weight": s.catAxisBold ? 600 : 400, fill: ccol }, catG);
+                    t.textContent = this.fit(full, F.ca, Math.max(10, mL - 10), F.fCa, s.catAxisBold);
                 }
                 t.setAttribute("data-col", cg.col);
                 t.setAttribute("cursor", "pointer");
@@ -2125,7 +2126,7 @@ export class Visual implements IVisual {
             ]),
             card("valueAxis", "Value axis", [
                 tog("valueAxis", "show", "Show", s.valueAxis),
-                font("valueAxis", s.valueAxisFontFamily, s.valueAxisFontSize),
+                font("valueAxis", s.valueAxisFontFamily, s.valueAxisFontSize, s.valueAxisBold),
                 col("valueAxis", "color", "Text color", s.valueAxisColor),
                 tog("valueAxis", "gridlines", "Gridlines", s.gridlines),
                 tog("valueAxis", "showTitle", "Axis title", s.valueAxisTitle),
@@ -2133,7 +2134,7 @@ export class Visual implements IVisual {
             ]),
             card("categoryAxis", "Category axis", [
                 tog("categoryAxis", "show", "Show", s.catAxis),
-                font("categoryAxis", s.catAxisFontFamily, s.catAxisFontSize),
+                font("categoryAxis", s.catAxisFontFamily, s.catAxisFontSize, s.catAxisBold),
                 col("categoryAxis", "color", "Text color", s.catAxisColor),
                 tog("categoryAxis", "showTitle", "Axis title", s.catAxisTitle),
                 txt("categoryAxis", "titleText", "Title text (empty = automatic)", s.catAxisTitleText),
