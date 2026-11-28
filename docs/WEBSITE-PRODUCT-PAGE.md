@@ -1,83 +1,93 @@
-# Website product page — Marimekko & Mekko Chart by TCViz 1.0.0.0
+# Website product page — Stacked Column & Bar Chart by TCViz 1.0.0.0
 
-Entry for `C:\tcviz\web\src\data.jsx` (array `PRODUCTS`, after `radar-chart`). **Publish it before submitting**, as with
-the Radar (web 19-10, submission 20-10): the start screen of the visual links to tcviz.com/product/marimekko-chart/
-and the reviewer clicks it. The AppSource button works once Microsoft publishes the offer. Then: icon `logos/icons/marimekko-chart.png`, screenshot and infographic with
-`node scripts/screenshots.js`, the guide is generated from this entry by `scripts/guides.js`, `node scripts/build.js`.
+Entry for `C:\tcviz\web\src\data.jsx` (array `PRODUCTS`, after `treemap`). `pending: true` until Microsoft publishes the
+offer; the AppSource button works then. The start screen of the visual links **only** to the support page
+(`URL_PRODUCT` and `URL_VIDEO` are empty in `src/visual.ts`), so the web page is not needed for the submission.
+Then: icon `logos/icons/stacked-column.png` (copy `tools/iconos/stacked-column.png`; SVG in `tools/iconos/stacked-column.svg`),
+screenshot and infographic with `node scripts/screenshots.js`, the guide is generated from this entry by
+`scripts/guides.js`, `node scripts/build.js`.
 
-The infographic of the web is generated from this entry (`datos/demo_rtm/infografias.py`): correct the entry, not the image.
+The infographic of the offer (`assets/infographic.png`) is generated from this entry by `tools/gen_infographic.py`:
+correct the entry, not the image.
+
+Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no trial), from the SPEC (27-11-2026).
+`youtube` stays empty until the video exists; only `https://www.youtube.com/watch?v=<id>` is valid.
 
 ```js
   {
-    id: "marimekko-chart",
-    docs: "https://tinocallarisa-web.github.io/marimekko-chart/support.html",
+    id: "stacked-column", pending: true,
+    docs: "https://tinocallarisa-web.github.io/stacked-column/support.html",
     certified: false,
-    screenshot: "/logos/screenshots/marimekko-chart.png?v=1",
-    infographic: "/logos/screenshots/marimekko-chart-infographic.png?v=1",
-    appSource: "https://marketplace.microsoft.com/en-us/product/tino_callarisa.marimekko-tcviz?tab=Overview",
-    youtube: "https://www.youtube.com/watch?v=s9qSTA-dvJw",
-    guide: "/guides/marimekko-chart.html",
-    name: "Marimekko & Mekko Chart by TCViz",
-    icon: "/logos/icons/marimekko-chart.png",
-    tagline: "Marimekko (Mekko) chart for Power BI: segment size as width, share as height, your company in focus.",
-    category: "Comparison",
+    screenshot: "/logos/screenshots/stacked-column.png?v=1",
+    infographic: "/logos/screenshots/stacked-column-infographic.png?v=1",
+    appSource: "https://marketplace.microsoft.com/en-us/product/tino_callarisa.stacked-column-tcviz?tab=Overview",
+    youtube: "",
+    guide: "/guides/stacked-column.html",
+    name: "Stacked Column & Bar Chart by TCViz",
+    icon: "/logos/icons/stacked-column.png",
+    tagline: "Stacked, 100% and clustered columns and bars that always show the totals, with one stable Others and series lines.",
+    seoTitle: "Stacked Column Chart for Power BI: Totals on 100% Stacked, Others, Series Lines | tcviz",
+    seoDescription: "A Power BI stacked column and bar chart that always shows the totals — also on 100% stacked and small multiples — with one stable Others and series lines. Change in mix in Pro.",
+    category: "Part-to-whole",
     price: 0.99,
     noTrial: true,
     version: "1.0.0.0",
-    updated: "2026-11-02",
+    updated: "2026-11-28",
     downloads: 0,
     rating: 0,
-    tags: ["Marimekko chart", "Mekko chart", "Market share", "Market map"],
-    summary: "A stacked chart tells you who leads each segment, not which segments matter: a strong position in a small channel looks as good as one in the channel that carries half the market. Marimekko & Mekko Chart by TCViz draws both at once — the width of each column is the size of the segment, the stack is who shares it — so the area of every cell is its share of the whole market. Power BI has no built-in Marimekko chart. Pro adds more series, your company highlighted with a summary sentence, the change in share against last year, small multiples and more.",
+    tags: ["Stacked column chart", "Stacked bar chart", "100% stacked", "Sales mix"],
+    summary: "A stacked chart is supposed to say two things: how big each total is and what it is made of. A 100% stacked chart drops the first, small multiples drop the totals, and a long legend gets cut or dropped instead of added up. Stacked Column & Bar Chart by TCViz keeps both readings in every layout: the total on top of every stack, the real total dimmed above every 100% column, a net total when there are negative values, one stable Others for the smallest series, series lines between the stacks and labels written only where they fit. Pro adds small multiples with totals in every panel, the change in mix against another period, a baseline series and six style templates.",
     features: [
-      { id: "F01", name: "Width is size", desc: "Each column is as wide as its segment, with its total and its % of the market above it.", free: true, pro: true },
-      { id: "F02", name: "Others keeps the 100%", desc: "The series beyond the named ones are added up, never dropped, so every column keeps its real 100%.", free: true, pro: true },
-      { id: "F03", name: "Both readings", desc: "Share labels in the cells; the tooltip gives the share of the column and the % of the total.", free: true, pro: true },
-      { id: "F04", name: "Ordering", desc: "Columns by size or data order; series by size or data order.", free: true, pro: true },
-      { id: "F05", name: "Named series", desc: "Series drawn with their own colour; the rest in Others.", free: "3", pro: "12" },
-      { id: "F06", name: "Styling", desc: "Report theme plus the six TCViz collection styles (all free), colours per series, Others label and colour, opacity, cell borders.", free: true, pro: true },
-      { id: "F07", name: "Native interactions", desc: "Click a cell, a column or a series to filter; highlight, bookmarks, drilldown, context menu, keyboard, high contrast.", free: true, pro: true },
-      { id: "F08", name: "Number format and 12 languages", desc: "The number format of the measure, dynamic format strings included; Format pane and texts in 12 languages.", free: true, pro: true },
-      { id: "F09", name: "Focus series", desc: "Your company highlighted, the others dimmed, and a sentence: its share, strongest and weakest segment. Columns ordered by its share.", free: false, pro: true },
-      { id: "F10", name: "Change in share", desc: "Against last year or any comparison period: points on every cell and the segment that explains the change.", free: false, pro: true },
-      { id: "F11", name: "Small multiples", desc: "One Mekko per year, country or product line, on a shared scale.", free: false, pro: true },
-      { id: "F12", name: "Bars and bar Mekko", desc: "Horizontal bars; absolute values, so each column is as tall as its size.", free: false, pro: true },
-      { id: "F13", name: "Value and % of total labels", desc: "Cell labels with the value, the % of the total, or value and share.", free: false, pro: true }
+      { id: "F01", name: "Three layouts", desc: "Stacked, 100% stacked and Clustered, as columns or bars; Auto turns a date axis into columns and a text axis into bars.", free: true, pro: true },
+      { id: "F02", name: "Totals always", desc: "On top of every stack, dimmed above every 100% column, and an optional group total under each cluster.", free: true, pro: true },
+      { id: "F03", name: "Honest negatives", desc: "Negatives stack below zero with a net total marked \"net\"; in 100% stacked they are counted in a note.", free: true, pro: true },
+      { id: "F04", name: "Stable Others", desc: "The largest series keep their name; the rest are added up in one Others, the same in every column and layout.", free: true, pro: true },
+      { id: "F05", name: "Series lines", desc: "Lines between the stacks to follow a series; the series under the pointer fills its band.", free: true, pro: true },
+      { id: "F06", name: "Labels that fit", desc: "Value, % of the column or both, only where they fit, never cut; series names at the end of the chart.", free: true, pro: true },
+      { id: "F07", name: "Reference lines", desc: "A constant line in every layout and the average of the totals in Stacked.", free: true, pro: true },
+      { id: "F08", name: "Conditional formatting (fx)", desc: "Rules that colour each segment by its result.", free: true, pro: true },
+      { id: "F09", name: "Native interactions", desc: "Cross-filtering, highlight, bookmarks, drilldown, context menu, keyboard, high contrast, patterns.", free: true, pro: true },
+      { id: "F10", name: "Number format and 12 languages", desc: "The number format of the measure, dynamic format strings included; Format pane and texts in 12 languages.", free: true, pro: true },
+      { id: "F11", name: "Small multiples", desc: "One chart per value on a shared scale, with totals in every panel and the same Others.", free: false, pro: true },
+      { id: "F12", name: "Change in mix", desc: "Share change in points (100%) or value change (Stacked) against another period, on every segment.", free: false, pro: true },
+      { id: "F13", name: "Baseline series", desc: "Bring one series down to the axis to compare it column by column.", free: false, pro: true },
+      { id: "F14", name: "Collection styles", desc: "Boardroom, Ledger, Editorial, Signal, Aurora and Terrace.", free: false, pro: true }
     ],
     dataRoles: [
-      { role: "Columns (segments)", kind: "Grouping", required: true, desc: "The segments of the market: channel, region, category. Up to 60 columns." },
-      { role: "Series (stack)", kind: "Grouping", required: false, desc: "Who shares each segment: company, brand, competitor. Free 3 named, Pro 12." },
-      { role: "Value", kind: "Measure", required: true, desc: "Sales, volume or units." },
-      { role: "Comparison value (Pro)", kind: "Measure", required: false, desc: "The same measure for another period: the change in share." },
-      { role: "Small multiples (Pro)", kind: "Grouping", required: false, desc: "One chart per value, on a shared scale." },
-      { role: "Tooltips", kind: "Measure", required: false, desc: "Extra measures in the tooltip." }
+      { role: "Axis", kind: "Grouping", required: true, desc: "The columns or bars: month, region, product." },
+      { role: "Values", kind: "Measure", required: true, desc: "One measure, or up to 10 measures without a Legend." },
+      { role: "Legend", kind: "Grouping", required: false, desc: "What each column is made of: channel, brand." },
+      { role: "Compare with (Pro)", kind: "Measure", required: false, desc: "Last year: the change in mix." },
+      { role: "Small multiples (Pro)", kind: "Grouping", required: false, desc: "One chart per value, shared scale." },
+      { role: "Tooltips", kind: "Measure", required: false, desc: "Extra values in the tooltip." }
     ],
     quickStart: [
-      "Install Marimekko & Mekko Chart by TCViz from Microsoft AppSource",
-      "Drag the segments of the market into Columns and sales into Value",
-      "Drag who shares them into Series: company, brand, competitor",
-      "Follow the setup guide in the corner; with Pro, type your company in Focus series"
+      "Install Stacked Column & Bar Chart by TCViz from Microsoft AppSource",
+      "Drag month or region into Axis and the measure into Values",
+      "Drag channel or brand into Legend: each column shows what it is made of",
+      "Choose Stacked, 100% stacked or Clustered in Format → Chart"
     ],
     freemium: {
-      free: "A complete Marimekko chart: columns at 100% with three named series plus Others, share labels, column totals with their % of the total, share axis, legend, ordering, Report theme plus the six TCViz collection styles, filtering, highlight, bookmarks, drilldown, keyboard, high contrast and 12 languages.",
+      free: "A complete stacked chart: Stacked, 100% stacked and Clustered as columns or bars, totals always (also on 100% stacked), net totals with negative values, a stable Others, series lines, labels that fit, series names at the end, reference lines, stack and category order, conditional formatting (fx), Report theme and Classic styles, filtering, highlight, bookmarks, drilldown, keyboard, high contrast and 12 languages.",
       pro: [
-        "4 to 12 named series",
-        "Your company highlighted, with a summary sentence",
-        "Change in share against a comparison period",
-        "Columns ordered by your share",
-        "Small multiples on a shared scale",
-        "Horizontal bars and absolute values (bar Mekko)",
-        "Labels with the value or the % of the total"
+        "Small multiples with totals",
+        "Change in mix vs a prior period",
+        "Stack order by change in mix",
+        "Baseline series",
+        "Six collection styles"
       ]
     },
     formattingPane: [
-      { group: "Style", items: "Report theme, Boardroom, Ledger, Editorial, Signal, Aurora, Terrace (all free); setup guide" },
-      { group: "Layout", items: "Columns or bars (Pro); 100% or absolute (Pro); space between columns; order of columns and series" },
-      { group: "Series", items: "Colour per series, number of named series, Others label and colour, opacity, cell borders" },
-      { group: "Labels", items: "Cell labels: share, name and share; value or % of the total (Pro); decimals; column labels and totals" },
-      { group: "Axis and legend", items: "Share axis with gridlines; legend top, bottom or right" },
-      { group: "Focus and comparison (Pro)", items: "Focus series, colour, dim the others, summary sentence; change in share, gain and loss colours" },
-      { group: "Small multiples (Pro)", items: "Columns, gap, title size, colour and bold, panel background and border" }
+      { group: "Style", items: "Report theme, Classic; Boardroom, Ledger, Editorial, Signal, Aurora, Terrace (Pro); setup guide" },
+      { group: "Chart", items: "Layout, orientation, gap, stack order, category order, net or positive and negative totals" },
+      { group: "Series", items: "Colours with fx, baseline series (Pro), show at most, group below %, Others label and colour, borders" },
+      { group: "Data labels and totals", items: "Content, font, size, bold, colour, display units, decimals, hide below %; totals font and Σ in Clustered" },
+      { group: "Series lines", items: "Auto, on or off; line colour" },
+      { group: "Compare with (Pro)", items: "Show the change in mix; share (pp), value or both" },
+      { group: "Reference lines", items: "Constant line with label; average of the totals; colour" },
+      { group: "Axes and legend", items: "Fonts, gridlines, axis titles; legend or labels at the end, position" },
+      { group: "Small multiples (Pro)", items: "Columns, gap, title font and alignment, panel background and border" },
+      { group: "Accessibility", items: "High contrast, patterns, focus colour and width, minimum text size" }
     ]
   },
 ```

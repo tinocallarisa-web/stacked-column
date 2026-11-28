@@ -1,45 +1,44 @@
-Marimekko & Mekko Chart by TCViz 1.0.1.0 - GUID marimekkoTCViz8C3F347D9AB541A7A0341C8BA94021AE
+Stacked Column & Bar Chart by TCViz 1.0.0.0 - GUID stackedColumnTCViz2AF328470E5F496CB4B38827736E9938
 
 SOURCE CODE
-github.com/tinocallarisa-web/marimekko-chart, branch "certification". Public, no credentials.
+github.com/tinocallarisa-web/stacked-column, branch "certification". Public, no credentials.
 
 TESTING THE PREMIUM FEATURES - NO KEY NEEDED
 Pro is granted by the AppSource plan through IVisualLicenseManager; no activation key exists.
-In EDIT mode without a licence each Pro capability is drawn WORKING under a "Pro preview"
-watermark that names it, and Power BI shows its licence notice. Reading view shows the
-free result. Without licence information (Desktop not signed in) Pro stays off.
+Open a report in EDIT mode without a licence: each Pro feature is drawn WORKING under
+a "Pro preview" watermark that names it, and Power BI shows its licence notice (small
+multiples: first 4 panels). Reading view shows the free chart with a note.
+Without licence information (Desktop not signed in) Pro stays off, no watermark.
 
 WHAT TO CHECK
 1. Empty visual: start screen; resize it (three layouts).
-2. Sample report: Columns = Subchannel, Series = Manufacturer, Value = Market sales (M€).
-It opens with Focus series = Iberia Drinks (Pro): in edit mode the watermark shows;
-clear it for the free result, 3 named series plus Others.
-3. More Pro: Small multiples = Year; Layout > Horizontal; Focus series = Begudes Nord.
-4. Click a cell: other visuals filter by its column and series (every identity; Others
-carries all its series). A column label or legend item selects the whole column or
-series. Click again to clear; Ctrl+click adds. Bookmarks restore it.
-5. Keyboard: arrows move between cells, Enter selects, Esc clears. High contrast.
-6. Format mode: click a cell, a column label, the axis, the legend or the background.
-7. New in 1.0.1: Format > Accessibility (high contrast, focus, minimum text, patterns);
-Cell color fx (rule per cell); axis titles; dynamic format strings per cell.
+2. Sample .pbix (Spanish field names): Axis = Mes, Legend = Marca, Values = Litros.
+Totals on every stack, 8 brands + Others. Format > Chart > Layout: 100% stacked (dimmed totals, series lines),
+Clustered. Values = Variación stock: net totals; in 100% a note counts negatives.
+3. Free features: Format > Legend > Show series as = Labels at the end; Reference lines;
+Series > Segment color (fx).
+4. Pro: Compare with = Litros AA (change in mix on labels); Small multiples = Canal;
+Style template = Boardroom; Series > Baseline series = a brand name.
+5. Click a segment: other visuals filter by it. A total selects its column, a legend item
+its series, Others all its members (above 1,000 rows the selection stays inside the
+visual, with a note). Ctrl+click adds. Bookmarks restore the selection.
+6. Keyboard: Tab, arrows, Enter, Ctrl+Enter, Shift+F10, Esc. High contrast.
 
 SETUP GUIDE
-While editing, a panel lists optional fields and templates. Its buttons save style.guide
-or style.template with persistProperties on a user click, never on selection.
+While editing, a small panel lists the fields and styles. It saves style.guide and
+style.template with persistProperties on a user click, never on selection.
 
-START SCREEN LINKS
-Open only on click or Enter, through host.launchUrl.
+LINKS ON THE START SCREEN
+Guide (support page) opens only on click or Enter, through host.launchUrl.
 
 ROWS
-Window of 30,000. Service: fetchMoreData, up to 20 segments; Desktop: first window.
-A warning icon says when rows were left out. Up to 60 columns; a note says so.
+Categorical mapping, window of 30,000; fetchMoreData while Power BI has more, up to 20
+segments. A warning icon and a note say when rows were left out.
 
 PRIVACY
-privileges []. No network, no telemetry, no browser storage. src uses no innerHTML; the
-bundle's d3-selection html() comes with onobjectutils and is never called. 12 languages.
+privileges []. No network, no telemetry, no browser storage. src uses no innerHTML. 12 languages.
 
-Rendering events: one started/finished pair per update(); the licence repaint does not
-call update(). eslint (powerbi-visuals plugin) 0 errors.
+Rendering events: one started/finished pair per update(); hover, series lines, baseline
+preview and licence repaint never call update(). eslint (powerbi-visuals plugin) 0 errors.
 
-Video https://www.youtube.com/watch?v=s9qSTA-dvJw
-Support/privacy/terms: tinocallarisa-web.github.io/marimekko-chart/
+Support/privacy/terms: https://tinocallarisa-web.github.io/stacked-column/support.html

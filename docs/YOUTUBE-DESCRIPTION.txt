@@ -2,35 +2,37 @@
 TITLE (pick one)
 ==========================================
 
-1. Marimekko chart for Power BI: market size and share in one chart
-2. Where are you strong in a big market? A Mekko chart in Power BI
-3. Your stacked chart hides which segments matter — a Marimekko shows it
-4. Power BI Marimekko with your company highlighted and the change in share
+1. Stacked column chart for Power BI: totals on 100% stacked, a stable Others and series lines
+2. The Power BI stacked chart that keeps the totals — also at 100% and in small multiples
+3. Your 100% stacked chart lost its totals: get them back in Power BI
+4. How did the mix change? Share change in points on a Power BI stacked chart
 
-(Recommended: 2 for the release video, 3 for a short.)
+(Recommended: 1 for the release video, 3 for a short.)
 
 
 ==========================================
 YOUTUBE DESCRIPTION — FULL VIDEO
 ==========================================
 
-A stacked chart tells you who leads each segment. It does not tell you which segments matter. Marimekko & Mekko Chart by TCViz shows both at once: the width of each column is the size of the segment, the stack is who shares it. Power BI has no built-in Marimekko chart.
+A stacked chart should say how big each total is and what it is made of. In 100% stacked the totals disappear, in small multiples the total labels are disabled, and past 60 series the rest are dropped instead of added up. Stacked Column & Bar Chart by TCViz keeps the totals in every layout, adds the smallest series up in one stable Others, and joins the stacks with series lines.
 
-Get it on Microsoft AppSource: https://marketplace.microsoft.com/en-us/product/tino_callarisa.marimekko-tcviz
-Documentation and FAQ: https://tinocallarisa-web.github.io/marimekko-chart/support.html
+Get it on Microsoft AppSource: https://marketplace.microsoft.com/en-us/product/tino_callarisa.stacked-column-tcviz
+Documentation and FAQ: https://tinocallarisa-web.github.io/stacked-column/support.html
 
 ──────────────────────────────────────────
 CHAPTERS
 ──────────────────────────────────────────
-0:00 The problem: a stacked chart hides which segments matter
-0:00 Columns, Series and Value: the first Marimekko
-0:00 Reading it: width, share of the column and % of the total
-0:00 Free: three named series and Others
-0:00 Pro: your company highlighted and the summary sentence
-0:00 Pro: change in share against last year
-0:00 Pro: small multiples by year
-0:00 Templates, horizontal bars and absolute values (bar Mekko)
-0:00 Click a cell, a column or a series to filter the report
+0:00 The problem: a 100% stacked chart without totals
+0:00 Axis, Values and Legend: the first stacked chart
+0:00 Stacked, 100% stacked and Clustered; columns or bars
+0:00 Totals: on every stack, dimmed above 100% columns, Σ under clusters
+0:00 Negative values and net totals
+0:00 Others: the smallest series added up, the same in every column
+0:00 Series lines and labels at the end of the chart
+0:00 Reference lines and conditional formatting (fx)
+0:00 Pro: change in mix against last year
+0:00 Pro: small multiples with totals in every panel
+0:00 Pro: baseline series and the six styles
 0:00 Free and Pro
 
 (Fill in the timestamps from the final edit. Delete any chapter the video does not show.)
@@ -38,56 +40,57 @@ CHAPTERS
 ──────────────────────────────────────────
 WHAT IT DOES
 ──────────────────────────────────────────
-✅ Column width = size of each segment, with its total and its % of the market
-✅ Cell labels as share of the column, % of the total, value, or series name
-✅ Columns or bars; 100% shares or absolute values (bar Mekko)
-✅ Others is never dropped: every column keeps its real 100%
-✅ Report theme plus the six TCViz collection styles, and a setup guide inside the visual
-✅ Click to filter, highlight, bookmarks, drilldown, keyboard navigation and high contrast
+✅ Stacked, 100% stacked and Clustered, as columns or bars (a date axis draws columns, long names draw bars)
+✅ Totals always: on top of every stack, the real total above every 100% column, an optional Σ under each cluster
+✅ Negative values stacked below zero, with a net total marked "net"; in 100% stacked they are counted in a note
+✅ One stable Others for the smallest series, with its five largest members in the tooltip
+✅ Series lines between the stacks; labels written only where they fit; series names at the end of the chart
+✅ Reference lines and conditional formatting (fx) on the segment colour
 ✅ The measure's number format, dynamic format strings included; twelve languages
+✅ Click to filter, highlight, bookmarks, drilldown, keyboard navigation, high contrast and patterns
 ✅ No network requests: everything is computed inside your report
 
 ──────────────────────────────────────────
 FREE AND PRO
 ──────────────────────────────────────────
-FREE — a complete Marimekko chart:
-• Columns at 100%, three named series, the rest in Others
-• Share labels, column totals with their % of the total, share axis, legend, templates
+FREE — a complete stacked chart:
+• The three layouts, totals, net totals, Others, series lines, labels, reference lines, fx
+• Report theme and Classic styles, the setup guide and the start screen
 
-PRO — read your own position:
-• 4 to 12 named series
-• Your company highlighted, with a summary sentence: share, strongest and weakest segment
-• Change in share against a comparison period, in points per cell
-• Small multiples on a shared scale
-• Horizontal bars, absolute values (bar Mekko), value and % of the total labels
+PRO — read how the mix changed:
+• Change in mix: each series against another period, in points of share at 100% or in value when stacked
+• Small multiples: one chart per channel or region, with totals in every panel
+• Stack order by change in mix and a baseline series
+• Six style templates
 
 Turn on a Pro feature while editing without a licence and it is drawn working on your own data, under a "Pro preview" watermark.
 
 ──────────────────────────────────────────
 LINKS
 ──────────────────────────────────────────
-Documentation: https://tinocallarisa-web.github.io/marimekko-chart/support.html
-Questions: https://github.com/tinocallarisa-web/marimekko-chart/discussions
+Documentation: https://tinocallarisa-web.github.io/stacked-column/support.html
 All TCViz visuals: https://tcviz.com
 Support: support@tcviz.com
 
-#PowerBI #Marimekko #MekkoChart #DataVisualization
+#PowerBI #StackedColumnChart #DataVisualization #PowerBITips
 
 
 ==========================================
 SHORT (under 60 s) — DESCRIPTION
 ==========================================
 
-Your stacked chart says who leads each segment, not which segments matter. A Marimekko shows both: width is the size of the segment, the stack is who shares it.
-Marimekko & Mekko Chart by TCViz: https://marketplace.microsoft.com/en-us/product/tino_callarisa.marimekko-tcviz
+Your 100% stacked chart shows the shares and hides how big each column is. Stacked Column & Bar Chart by TCViz keeps the real total on top of every column.
+Stacked Column & Bar Chart by TCViz: https://marketplace.microsoft.com/en-us/product/tino_callarisa.stacked-column-tcviz
 
-#PowerBI #Marimekko #Shorts
+#PowerBI #StackedChart #Shorts
 
 
 ==========================================
 NOTE
 ==========================================
-The AppSource link works once the offer is published. Until then, publish the video as unlisted or use the
-documentation link (the GitHub pages go live when the repo is published). After uploading, paste the canonical URL
-(https://www.youtube.com/watch?v=…) in Partner Center (Offer listing → Videos), in tools/gen_docs.py (VIDEO) and in
-src/visual.ts (URL_VIDEO), then regenerate. Never a short link.
+The video does not exist yet. When it is uploaded, use only its canonical address,
+https://www.youtube.com/watch?v=<id>, in Partner Center (Offer listing → Videos), in tools/gen_docs.py (VIDEO) and,
+if the start screen should link it, in src/visual.ts (URL_VIDEO, needs a new build). Never a short link.
+The AppSource link works once the offer is published (the address follows the pattern of the other offers; check it
+then). The documentation link goes live when the repo tinocallarisa-web/stacked-column and its GitHub Pages
+(branch main, folder /docs) are published.

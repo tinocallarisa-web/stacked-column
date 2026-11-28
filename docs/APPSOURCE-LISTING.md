@@ -1,92 +1,108 @@
-# AppSource Listing — Marimekko & Mekko Chart by TCViz 1.0.1.0
+# AppSource Listing — Stacked Column & Bar Chart by TCViz 1.0.0.0
 
 Copy ready to paste into Partner Center, English only. **Editing this file does not change the offer**: every field
-is pasted by hand in Partner Center.
+is pasted by hand in Partner Center. The description is pasted as HTML (the code, tags visible, never copied from the
+preview): `python C:\tcviz\utillaje\ficha_html.py "C:\tcviz\dev\StackedColumn" --copiar` writes
+`docs/APPSOURCE-DESCRIPTION.html`.
 
-Limits measured in Partner Center: *Search results summary* 100 characters, *Description* 5,000 characters (cut
-silently), *Certification notes* 2,500 counted with CRLF and **cleared on every resubmission**.
+Limits measured in Partner Center: *Search results summary* 100 characters, *Description* 5,000 characters including
+the HTML tags (cut silently), *Certification notes* 2,500 counted with CRLF and **cleared on every resubmission**.
 
-Rules for this listing: no comparison with other marketplace visuals by name; compare only with what Power BI has
-natively (no Marimekko chart). No superlatives that cannot be proven. "Power BI" with capitals. "Dynamic format
-strings" written as such: OKviz looks for it. Never mention the organisation licence here (policy 100.4).
+Rules for this listing: no comparison with other marketplace visuals by name; compare only with the native Power BI
+stacked column chart, and only with limits verified in Microsoft Learn or the Fabric community (100% stacked without
+total, no total labels in small multiples, series cut at the top 60 — `utillaje/notas/stacked-column-investigacion.md`
+§2.2). Our own Bar Chart with Variation % and Marimekko are cited on purpose (SPEC §9: the listings point at each
+other). No superlatives that cannot be proven. "Power BI" with capitals. "Dynamic format strings" and "conditional
+formatting (fx)" written as such: OKviz looks for them. Never mention the organisation licence here (policy 100.4).
+Left out on purpose because the code does not do it or it is not tested in Desktop: format on the canvas (declared,
+not tested), hiding zero values, a scale per panel in small multiples, extra measures in the label, plan or prior year
+per bar, variation between columns.
 
 ---
 
 ## Offer name
 
 ```
-Marimekko & Mekko Chart by TCViz
+Stacked Column & Bar Chart by TCViz
 ```
 
 ## Search results summary (max 100)
 
 ```
-Marimekko (Mekko) chart: segment size as width, share as height. Your company highlighted in Pro.
+Stacked, 100% and clustered columns and bars with totals always, a stable Others and series lines.
 ```
 
 ## Keywords (3)
 
 ```
-marimekko chart
-mekko chart
-market share
+stacked column chart
+100% stacked chart
+sales mix
 ```
 
-- `marimekko chart` — the name of the type; whoever types it already knows what they want and Power BI has none built in.
-- `mekko chart` — the other name, used by consultants and in bar Mekko; it is in the offer name so both are covered.
-- `market share` — the problem: whoever searches it has a market structure to explain. Inferred, no volume data;
-  alternative: `market map`. Never `stacked chart`: it brings people who want the native visual.
+- `stacked column chart` — the name of the type: whoever types it wants one, and the offer has to be found by it
+  even though the native visual and many offers compete for it. Its sibling `stacked bar chart` is covered by the
+  offer name.
+- `100% stacked chart` — the problem: the native 100% stacked chart has no total, and that is the first thing this
+  visual fixes. Whoever searches it is already building one.
+- `sales mix` — the question the chart answers ("what is each total made of, how does the mix change") and the Pro
+  reading (change in mix). Not `product mix`: Treemap uses it, and the two offers should not compete.
+  Inferred, no volume data: check Search Console and the offer's page views at six weeks.
 
 ## Description
 
 ```
-A stacked chart tells you who leads each segment. It does not tell you which segments matter. Supermarkets and corner shops get the same column width, so a strong position in a small channel looks as good as a strong position in the channel that carries half the market.
+A stacked chart is supposed to say two things at once: how big each total is, and what it is made of. Switch the native chart to 100% stacked and the totals disappear. Split it into small multiples and the total labels are disabled. Give it more than 60 series and it keeps the first 60 and drops the rest instead of adding them up.
 
-Marimekko & Mekko Chart by TCViz draws both at once: the width of each column is the size of the segment, the stack is who shares it, so the area of every cell is its share of the whole market. Power BI has no built-in Marimekko chart; this one answers "where are we strong in a big market?" in one picture.
+Stacked Column & Bar Chart by TCViz keeps both readings in every layout. It works like a native Power BI visual — cross-filtering, highlight, bookmarks, tooltips — and always shows the totals: on top of every stack, dimmed above every 100% column, and net when there are negative values.
 
-READ THE MARKET
+BEST FOR
+• Monthly reviews: sales or volume by month, split by channel, brand or region
+• Mix analysis: how the share of each brand or segment moves from one period to the next
+• Many series: dozens of products or customers, the smallest added up in one Others
+• Stock or margin changes with positive and negative values
 
-• Column width = size of each segment, with its total and its % of the market above it
-• Cell labels with the share of the column, hidden when they do not fit
-• Others is never dropped: the series beyond the named ones are added up, so every column keeps its real 100%
-• The tooltip gives both readings: share of the column and % of the total
-• Order columns by size or data order; order series by size or data order
+READ WHAT EACH TOTAL IS MADE OF
+• Three layouts — Stacked, 100% stacked and Clustered — as columns or bars; Auto draws a date axis as columns and long names as bars
+• Totals always: on top of every stack, the real total above every 100% column, an optional group total under each cluster
+• Negative values stacked below zero with a net total marked "net"; in 100% stacked they are left out and counted in a note, never hidden
+• One stable Others: the largest series keep their name (8 by default) and the rest are added up, the same set in every column and layout; its tooltip lists its five largest members
+• Series lines between the stacks, to follow a series from one column to the next
+• Labels with value, % of the column or both, written only where they fit, never cut with "…"
+• Series names at the end of the chart instead of a legend
+• Reference lines: a target in every layout and the average of the totals
 
 PRO
-
-• 4 to 12 named series (the free version names 3 plus Others)
-• Your company highlighted, the others dimmed, and a summary sentence: its share, its strongest and its weakest segment
-• Change in share against last year or any comparison period, in points on every cell, with the segment that explains it
-• Columns ordered by your share; small multiples on a shared scale
-• Horizontal bars and absolute values (bar Mekko); labels with the value or the % of the total
+• Small multiples: one chart per channel or region on a shared scale, with totals in every panel and the same Others
+• Change in mix against another period: each series' change in points of share at 100%, or in value when stacked; "new" and "gone"; plain text when share and value move in opposite directions
+• Stack order by change in mix
+• Baseline series: bring one series down to the axis to compare it column by column
+• Six collection style templates: Boardroom, Ledger, Editorial, Signal, Aurora and Terrace
 
 FREE AND PRO
-
-The free version is a complete, correct Marimekko chart: columns at 100% with three named series and Others, share labels, totals, axis and legend. Pro adds the reading of your own position: focus, change and comparison. Turn on a Pro capability while editing without a licence and it is drawn working, on your own data, under a "Pro preview" watermark that names it; reading view shows the free result.
+The free version is a complete, correct stacked chart with the same data limits as Pro: the three layouts, totals, negatives, Others, series lines, labels, reference lines and conditional formatting (fx): rules that colour each segment by its result. Pro adds the reading of how the mix changed. Turn on a Pro feature while editing without a licence and it is drawn working, on your own data, under a "Pro preview" watermark that names it; reading view shows the free chart.
 
 WORKS LIKE A NATIVE VISUAL
+• Click a segment, a total, a legend item or Others to filter the page; Ctrl+click for several; highlight from other visuals; bookmarks; drilldown; report page tooltips
+• The number format of the measure, dynamic format strings included, so labels match the rest of your report
+• Text that shrinks with the visual; Format pane and texts in 12 languages
+• Report theme and Classic styles, a setup guide and a start screen
 
-• Click a cell, a column label or a legend item to filter the page; Ctrl+click for several; Others filters by every series inside it
-• Highlight from other visuals, bookmarks restore the selection, drilldown on a hierarchy, Power BI context menu
-• Keyboard navigation, screen-reader descriptions and high contrast
-• The number format of the measure, dynamic format strings included; Format pane and texts in 12 languages
-• Report theme plus the six TCViz collection styles (Boardroom, Ledger, Editorial, Signal, Aurora, Terrace), all free; format on the canvas; a setup guide and a start screen
+ACCESSIBILITY
+Keyboard navigation with a single tab stop, screen-reader descriptions for every segment, high contrast with outlined segments, patterns to tell series apart without colour, labels in black or white for contrast and a minimum text size.
 
 PRIVACY
-
 The visual makes no network requests and declares no privileges, so Power BI does not let it send anything anywhere. Everything is computed inside your report.
 
 GETTING STARTED
+You need a category or date field and a measure; for the mix, a second field such as channel or brand.
+1. Axis: the columns — month, region, product.
+2. Values: sales, volume or units.
+3. Legend: what each column is made of — channel, brand, segment. With Pro, add last year to Compare with.
 
-1. Columns: the segments of the market — channel, region, category.
-2. Series: who shares them — company, brand, competitor.
-3. Value: sales, volume or units.
+Asking "are we on plan?" rather than "what is each total made of?": Bar Chart with Variation %, also by TCViz, answers that one. Columns as wide as each segment: Marimekko & Mekko Chart by TCViz.
 
-WHAT'S NEW IN 1.0.1
-Dynamic format strings per cell, such as euros in one column and dollars in another. Conditional formatting (fx) of the cell colour. Axis titles on both axes. A new Accessibility card: high contrast on demand, keyboard focus colour and width, a minimum text size, and patterns to tell series apart without colour.
-
-Documentation, how to read a Marimekko chart and FAQ: https://tinocallarisa-web.github.io/marimekko-chart/support.html
-Questions: https://github.com/tinocallarisa-web/marimekko-chart/discussions
+Documentation, FAQ and Tips & Hints: https://tinocallarisa-web.github.io/stacked-column/support.html
 Support: support@tcviz.com
 ```
 
@@ -94,39 +110,33 @@ Support: support@tcviz.com
 
 | Field | Value |
 |---|---|
-| Plan ID | **`marimekko-pro`** (exactly this: the code accepts it and any other paid plan of this offer) |
-| Plan name | Marimekko & Mekko Chart Pro |
-| Price | 0.99 USD per user per month, 9.99 USD per user per year (round local prices with `utillaje/redondear_precios.py`) |
-| Trial | None, as Radar and Box & Whisker |
-| Plan description | Pro adds 4 to 12 named series, your company highlighted with a summary sentence, the change in share against a comparison period, columns ordered by your share, small multiples, horizontal bars, absolute values (bar Mekko) and labels with the value or the % of the total. Includes everything in the free version. |
+| Plan ID | **`stacked-column-pro`** (exactly this: the code accepts it and any other paid plan of this offer, `PLAN_IDS` / `OFFER_PREFIX` in `src/visual.ts`) |
+| Plan name | Stacked Column Pro |
+| Price | 0.99 USD per user per month, 9.99 USD per user per year, as Marimekko and Treemap (SPEC 27-11-2026; round local prices with `utillaje/redondear_precios.py`) |
+| Trial | None, as Marimekko, Treemap, Radar and Box & Whisker |
+| Plan description | see below (pasted into a rich editor that drops bold: lines start with an emoji) |
+
+```
+⭐ Pro adds small multiples with totals in every panel and the same Others
+📈 The change in mix against another period: points of share at 100%, value when stacked
+🏷️ Stack order by change in mix and a baseline series
+✅ Six collection style templates, and everything in the free version
+```
 
 ## Offer setup
 
 | Field | Value |
 |---|---|
-| Offer ID | `marimekko-tcviz` (the code expects `tino_callarisa.marimekko-tcviz.<plan>`) |
-| Offer alias | Marimekko & Mekko Chart by TCViz (internal to Partner Center, buyers do not see it) |
-| Categories | Comparison; Part-to-whole (or the closest available) |
-| Industries | Retail; Professional services |
-| Video | https://www.youtube.com/watch?v=s9qSTA-dvJw |
-| Support / documentation | https://tinocallarisa-web.github.io/marimekko-chart/support.html |
-| Privacy | https://tinocallarisa-web.github.io/marimekko-chart/privacy.html |
-| Terms (EULA) | https://tinocallarisa-web.github.io/marimekko-chart/terms.html |
+| Offer ID | `stacked-column-tcviz` (the code expects `tino_callarisa.stacked-column-tcviz.<plan>`) |
+| Offer alias | `stacked-column-by-tcviz` (internal to Partner Center, buyers do not see it; 3-50 lowercase letters, numbers, hyphens and underscores) |
+| Categories | Part-to-whole; Comparison |
+| Industries | Retail; Financial services |
+| Video | **Not recorded yet.** Paste only the canonical form `https://www.youtube.com/watch?v=<id>` — no shortener, no `/shorts/`, no `/embed/` (policy 100.3.3.3). Then put it in `VIDEO` of `tools/gen_docs.py` and regenerate; linking it from the start screen means `URL_VIDEO` in `src/visual.ts` and a new build. |
+| Support / documentation | https://tinocallarisa-web.github.io/stacked-column/support.html |
+| Privacy | https://tinocallarisa-web.github.io/stacked-column/privacy.html |
+| Terms (EULA) | https://tinocallarisa-web.github.io/stacked-column/terms.html |
 | Logo | `assets/logo_300x300.png` |
-| Screenshots | `assets/` (1366x768) |
-
-## Screenshots (Partner Center accepts 5, 1366x768) — upload in this order
-
-Regenerate with `node build-test.js && python tools/simulador/harness.py ficha && python tools/infografias_mk.py`.
-Images from the simulator, Begudes Nord data (Jan–Sep 2026 vs 2025); none shows the old templates.
-
-| # | File | What it shows |
-|---|---|---|
-| 1 | `assets/Screenshot_1.png` | The best image: Begudes Nord in focus, summary sentence, change in share on every cell, axis titles |
-| 2 | `assets/infographic.png` | Common TCViz infographic: fields, getting started, Free and Pro |
-| 3 | `assets/infographic-pro.png` | Free and Pro side by side, same data |
-| 4 | `assets/Screenshot_2.png` | One Pro feature: small multiples, one Mekko per zone |
-| 5 | `assets/Screenshot_3.png` | Readable at any size: large, medium and small at the same scale (OKviz D06) |
-
-Not uploaded (for the web or to swap in): `assets/Screenshot_4.png` (the six collection styles, all free) and
-`assets/Screenshot_5.png` (new in 1.0.1: axis titles, patterns, conditional formatting of the cell colour).
+| Screenshots | `assets/Screenshot_1.png` … `Screenshot_5.png` (1366x768) |
+| Infographics | `assets/infographic.png`, `assets/infographic-pro.png` |
+| Certification notes | `docs/CERTIFICATION-NOTES-SHORT.txt` |
+| Sample .pbix | built with the **production** package only, with this visual only, no `_test` |
