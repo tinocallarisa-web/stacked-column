@@ -1031,17 +1031,20 @@ export class Visual implements IVisual {
             const vTitle = s.valueAxisTitle && s.valueAxis ? (String(s.valueAxisTitleText || "").trim() || (mode === "percent" ? this.t("UI_ShareTitle", "% of column") : this.measureName)) : "";
             const cTitle = s.catAxisTitle && s.catAxis ? (String(s.catAxisTitleText || "").trim() || this.axisName) : "";
             const bottomT = vertical ? cTitle : vTitle, leftT = vertical ? vTitle : cTitle;
+            // Cada título sigue la fuente y el color de su eje (Tino, 28-11): sin control propio en el panel.
+            const vStyle = { fam: F.fVa, color: hc.on ? hc.fg : s.valueAxisColor }, cStyle = { fam: F.fCa, color: hc.on ? hc.fg : s.catAxisColor };
+            const bS = vertical ? cStyle : vStyle, lS = vertical ? vStyle : cStyle;
             if (bottomT) {
-                const t = this.el("text", { x: (W - right) / 2, y: H - bottom - 2, "text-anchor": "middle", "font-size": ft, "font-family": FONT_STACK, "font-weight": 600, fill: hc.on ? hc.fg : this.inkDim() }, tg);
-                t.textContent = this.fit(bottomT, ft, W - right - 12);
+                const t = this.el("text", { x: (W - right) / 2, y: H - bottom - 2, "text-anchor": "middle", "font-size": ft, "font-family": bS.fam, "font-weight": 600, fill: bS.color }, tg);
+                t.textContent = this.fit(bottomT, ft, W - right - 12, bS.fam);
                 this.subSelectable(t, vertical ? "categoryAxis" : "valueAxis", this.t(vertical ? "Obj_categoryAxis" : "Obj_valueAxis", vertical ? "Category axis" : "Value axis"), powerbi.visuals.SubSelectionStylesType.Text);
                 bottom += ft + 5;
             }
             if (leftT) {
                 const cy = top + (H - top - bottom) / 2, bx = ft + 2;
-                const t = this.el("text", { x: bx, y: cy, "text-anchor": "middle", "font-size": ft, "font-family": FONT_STACK, "font-weight": 600,
-                    transform: `rotate(-90 ${bx} ${cy.toFixed(1)})`, fill: hc.on ? hc.fg : this.inkDim() }, tg);
-                t.textContent = this.fit(leftT, ft, H - top - bottom - 8);
+                const t = this.el("text", { x: bx, y: cy, "text-anchor": "middle", "font-size": ft, "font-family": lS.fam, "font-weight": 600,
+                    transform: `rotate(-90 ${bx} ${cy.toFixed(1)})`, fill: lS.color }, tg);
+                t.textContent = this.fit(leftT, ft, H - top - bottom - 8, lS.fam);
                 this.subSelectable(t, vertical ? "valueAxis" : "categoryAxis", this.t(vertical ? "Obj_valueAxis" : "Obj_categoryAxis", vertical ? "Value axis" : "Category axis"), powerbi.visuals.SubSelectionStylesType.Text);
                 left = ft + 7;
             }

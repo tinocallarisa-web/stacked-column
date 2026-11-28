@@ -162,6 +162,23 @@ async def run_pro(b):
     async def smstyle(pg): return await pg.evaluate("() => { const t = Array.from(document.querySelectorAll('svg text')).find(x => x.textContent === 'AFH'); return t && t.getAttribute('font-family'); }")
     _, r = await scene(b, "14c_sm_estilo_ledger", dv(V, "Mes", "Marca", ["Litros"], panel="Canal", objects={"style": {"template": "ledger"}}), extra=smstyle)
     check("SM: con Ledger y la fuente por defecto, el título toma la fuente del estilo (Georgia), como las demás", (r or "").startswith("Georgia"), str(r))
+    # Títulos de eje: siguen la fuente y el color de su eje (Tino, 28-11)
+    TIT = "() => Array.from(document.querySelectorAll('.tcsc-axis-titles text')).map(t => [t.textContent, t.getAttribute('font-family'), t.getAttribute('fill'), !!t.getAttribute('transform'), t.getAttribute('font-size')])"
+    async def tit(pg): return await pg.evaluate(TIT)
+    ax = {"valueAxis": {"showTitle": True, "fontFamily": "Courier New", "color": {"solid": {"color": "#C0392B"}}},
+          "categoryAxis": {"showTitle": True, "fontFamily": "Georgia", "color": {"solid": {"color": "#1F7A4D"}}}}
+    _, r = await scene(b, "18_titulos_eje_fuente_color", dv(V, "Mes", "Marca", ["Litros"], objects=ax), extra=tit)
+    vt = [x for x in r if x[3]]; ct = [x for x in r if not x[3]]
+    check("títulos de eje (columnas): valores con Courier New y #C0392B girado; categorías con Georgia y #1F7A4D abajo; 10 pt",
+          vt and ct and vt[0][1] == "Courier New" and vt[0][2] == "#C0392B" and ct[0][1] == "Georgia" and ct[0][2] == "#1F7A4D" and abs(float(vt[0][4]) - 13.33) < 0.05, str(r))
+    _, r = await scene(b, "18b_titulos_eje_barras", dv(V, "Mes", "Marca", ["Litros"], objects=dict(ax, chart={"orientation": "bars"})), extra=tit)
+    vt = [x for x in r if not x[3]]; ct = [x for x in r if x[3]]
+    check("títulos de eje (barras): el de valores abajo y el de categorías girado, cada uno con lo de su eje",
+          vt and ct and vt[0][1] == "Courier New" and vt[0][2] == "#C0392B" and ct[0][1] == "Georgia" and ct[0][2] == "#1F7A4D", str(r))
+    _, r = await scene(b, "18c_titulos_eje_ledger_hc", dv(V, "Mes", "Marca", ["Litros"], objects={"style": {"template": "ledger"}, "valueAxis": {"showTitle": True}, "categoryAxis": {"showTitle": True}}), extra=tit)
+    check("títulos de eje con Ledger y fuente por defecto: Georgia y el color de eje del estilo (#6E6652)", r and all(x[1].startswith("Georgia") and x[2] == "#6E6652" for x in r), str(r))
+    _, r = await scene(b, "18d_titulos_eje_alto_contraste", dv(V, "Mes", "Marca", ["Litros"], objects=dict(ax, accessibility={"highContrast": "on"})), extra=tit)
+    check("títulos de eje en alto contraste: tinta del tema (#000000)", r and all(x[2] == "#000000" for x in r), str(r))
     await scene(b, "15_landing", None)
     # Español
     await scene(b, "16_es_percent_negativos", dv(V, "Mes", "Marca", [VS], objects={"chart": {"layout": "percent"}}), opts={"locale": "es-ES"})
