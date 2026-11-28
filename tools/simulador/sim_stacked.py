@@ -250,6 +250,17 @@ async def hito2(b):
     check("referencias: constante «Target 1.50M» y media de los totales (1.55M)", any(x.startswith("Target") for x in r) and any(x.startswith("Average") and "1.55" in x for x in r), str(r))
     _, r = await scene(b, "32b_referencia_percent", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"layout": "percent"}, "referenceLines": {"constShow": True, "constValue": 50, "meanShow": True}}), extra=refs)
     check("referencias en 100 %: constante en % (50%) y sin media", r == ["50%"], str(r))
+    # Valor de la referencia: etiqueta del panel según el modo y texto de la línea (Tino, 28-11)
+    async def refpanel(pg):
+        fm = await pg.evaluate("() => __v.getFormattingModel()")
+        sl = [x for c in fm["cards"] if c["uid"] == "referenceLines_card" for g in c["groups"] for x in g["slices"] if x["uid"] == "referenceLines_constValue"]
+        txt = await pg.evaluate(RF)
+        return (sl[0]["displayName"] if sl else None), txt
+    for lay, val, want_lab, want_txt in (("percent", 50, "Value (%)", "50%"), ("stacked", 1500000, "Value", "1.50M"), ("stacked", 50, "Value", "50"), ("clustered", 300000, "Value", "300K")):
+        _, r = await scene(b, f"32c_ref_valor_{lay}_{val}", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"layout": lay}, "referenceLines": {"constShow": True, "constValue": val}}), extra=refpanel)
+        check(f"referencia ({lay}, {val}): panel «{want_lab}» y línea «{want_txt}»", r[0] == want_lab and r[1] == [want_txt], str(r))
+    _, r = await scene(b, "32d_ref_valor_es", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"layout": "percent"}, "referenceLines": {"constShow": True, "constValue": 50}}), opts={"locale": "es-ES"}, extra=refpanel)
+    check("referencia en español (100 %): panel «Valor (%)»", r[0] == "Valor (%)", str(r))
     # fx: regla por fila
     FX = "() => Array.from(new Set(Array.from(document.querySelectorAll('g[data-pt] rect.tcsc-hit')).map(r => r.getAttribute('fill'))))"
     async def fx(pg): return await pg.evaluate(FX)

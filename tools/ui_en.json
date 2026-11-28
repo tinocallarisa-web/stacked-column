@@ -77,5 +77,6 @@
  "UI_Font": "Font",
  "UI_TextColor": "Text color",
  "UI_Hide": "Hide",
- "UI_Show": "Show"
+ "UI_Show": "Show",
+ "UI_RefValuePct": "Value (%)"
 }

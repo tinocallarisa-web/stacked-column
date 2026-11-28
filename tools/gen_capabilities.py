@@ -112,7 +112,7 @@ OBJECTS = [
     ]),
     ("referenceLines", "Reference lines", [
         ("constShow", "Constant line", "bool"),
-        ("constValue", "Value (in 100%: percent)", "num"),
+        ("constValue", "Value", "num"),
         ("constLabel", "Label", "text"),
         ("meanShow", "Average of the totals (Stacked)", "bool"),
         ("color", "Line color (empty = automatic)", "color"),

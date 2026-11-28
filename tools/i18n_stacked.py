@@ -122,7 +122,7 @@ ES = {
     "Show series as": "Mostrar las series como",
     "Show the % of the column": "Mostrar el % de la columna",
     "Show the change in mix (Pro)": "Mostrar el cambio de mezcla (Pro)",
-    "Value (in 100%: percent)": "Valor (en 100 %: porcentaje)",
+    "Value (%)": "Valor (%)",
     "share {0} · value {1}": "cuota {0} · valor {1}",
     "baseline series": "serie a la base",
     "sort by change in mix": "orden por cambio de mezcla",

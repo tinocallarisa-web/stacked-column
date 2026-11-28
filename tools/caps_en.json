@@ -109,7 +109,7 @@
   "Enum_cs_both": "Both",
   "Obj_referenceLines": "Reference lines",
   "Prop_referenceLines_constShow": "Constant line",
-  "Prop_referenceLines_constValue": "Value (in 100%: percent)",
+  "Prop_referenceLines_constValue": "Value",
   "Prop_referenceLines_constLabel": "Label",
   "Prop_referenceLines_meanShow": "Average of the totals (Stacked)",
   "Prop_referenceLines_color": "Line color (empty = automatic)",

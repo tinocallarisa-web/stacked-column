@@ -2556,7 +2556,9 @@ export class Visual implements IVisual {
             ]),
             card("referenceLines", "Reference lines", [
                 tog("referenceLines", "constShow", "Constant line", s.refConstShow),
-                num("referenceLines", "constValue", "Value (in 100%: percent)", s.refConstValue),
+                // Etiqueta según el modo (Tino, 28-11): en Stacked y Clustered es un valor absoluto; en 100 %, un porcentaje.
+                { ...num("referenceLines", "constValue", "Value", s.refConstValue),
+                    displayName: this.mode === "percent" ? T("UI_RefValuePct", "Value (%)") : T("Prop_referenceLines_constValue", "Value") },
                 txt("referenceLines", "constLabel", "Label", s.refConstLabel),
                 tog("referenceLines", "meanShow", "Average of the totals (Stacked)", s.refMeanShow),
                 col("referenceLines", "color", "Line color (empty = automatic)", s.refColor),

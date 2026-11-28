@@ -787,7 +787,7 @@
           }
         },
         "constValue": {
-          "displayName": "Value (in 100%: percent)",
+          "displayName": "Value",
           "displayNameKey": "Prop_referenceLines_constValue",
           "type": {
             "numeric": true
