@@ -84,15 +84,6 @@ OBJECTS = [
         ("pctDecimals", "Decimals of the %", "num"),
         ("hideBelow", "Hide below % of the column", "num"),
     ]),
-    ("seriesLabels", "Series labels", [
-        ("position", "Show series as", E(("auto", "Enum_sl_auto", "Auto (end labels when there is room)"), ("end", "Enum_sl_end", "Labels at the end"),
-                                         ("legend", "Enum_sl_legend", "Legend"), ("both", "Enum_sl_both", "Both"))),
-        ("percent", "Show the % of the column", "bool"),
-        ("fontFamily", "Font", "font"),
-        ("fontSize", "Text size", "size"),
-        ("bold", "Bold", "bool"),
-        ("color", "Text color", "color"),
-    ]),
     ("totals", "Totals", [
         ("show", "Show", "bool"),
         ("fontFamily", "Font", "font"),
@@ -138,9 +129,14 @@ OBJECTS = [
     ]),
     ("legend", "Legend", [
         ("show", "Show", "bool"),
+        # Leyenda (por defecto, decisión de Tino 28-11) o etiquetas de serie al final: las dos usan la fuente, el tamaño, la negrita y el color de esta tarjeta.
+        ("seriesAs", "Show series as", E(("legend", "Enum_sl_legend", "Legend"), ("end", "Enum_sl_end", "Labels at the end"),
+                                         ("both", "Enum_sl_both", "Both"), ("auto", "Enum_sl_auto", "Auto (end labels when there is room)"))),
         ("position", "Position", E(("top", "Enum_lg_top", "Top"), ("bottom", "Enum_lg_bottom", "Bottom"), ("right", "Enum_lg_right", "Right"))),
+        ("endPercent", "End labels: % of the column", "bool"),
         ("fontFamily", "Font", "font"),
         ("fontSize", "Text size", "size"),
+        ("bold", "Bold", "bool"),
         ("color", "Text color", "color"),
     ]),
     ("smallMultiples", "Small multiples", [

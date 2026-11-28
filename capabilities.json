@@ -561,83 +561,6 @@
         }
       }
     },
-    "seriesLabels": {
-      "displayName": "Series labels",
-      "displayNameKey": "Obj_seriesLabels",
-      "properties": {
-        "position": {
-          "displayName": "Show series as",
-          "displayNameKey": "Prop_seriesLabels_position",
-          "type": {
-            "enumeration": [
-              {
-                "value": "auto",
-                "displayName": "Auto (end labels when there is room)",
-                "displayNameKey": "Enum_sl_auto"
-              },
-              {
-                "value": "end",
-                "displayName": "Labels at the end",
-                "displayNameKey": "Enum_sl_end"
-              },
-              {
-                "value": "legend",
-                "displayName": "Legend",
-                "displayNameKey": "Enum_sl_legend"
-              },
-              {
-                "value": "both",
-                "displayName": "Both",
-                "displayNameKey": "Enum_sl_both"
-              }
-            ]
-          }
-        },
-        "percent": {
-          "displayName": "Show the % of the column",
-          "displayNameKey": "Prop_seriesLabels_percent",
-          "type": {
-            "bool": true
-          }
-        },
-        "fontFamily": {
-          "displayName": "Font",
-          "displayNameKey": "Prop_seriesLabels_fontFamily",
-          "type": {
-            "formatting": {
-              "fontFamily": true
-            }
-          }
-        },
-        "fontSize": {
-          "displayName": "Text size",
-          "displayNameKey": "Prop_seriesLabels_fontSize",
-          "type": {
-            "formatting": {
-              "fontSize": true
-            }
-          }
-        },
-        "bold": {
-          "displayName": "Bold",
-          "displayNameKey": "Prop_seriesLabels_bold",
-          "type": {
-            "bool": true
-          }
-        },
-        "color": {
-          "displayName": "Text color",
-          "displayNameKey": "Prop_seriesLabels_color",
-          "type": {
-            "fill": {
-              "solid": {
-                "color": true
-              }
-            }
-          }
-        }
-      }
-    },
     "totals": {
       "displayName": "Totals",
       "displayNameKey": "Obj_totals",
@@ -964,6 +887,34 @@
             "bool": true
           }
         },
+        "seriesAs": {
+          "displayName": "Show series as",
+          "displayNameKey": "Prop_legend_seriesAs",
+          "type": {
+            "enumeration": [
+              {
+                "value": "legend",
+                "displayName": "Legend",
+                "displayNameKey": "Enum_sl_legend"
+              },
+              {
+                "value": "end",
+                "displayName": "Labels at the end",
+                "displayNameKey": "Enum_sl_end"
+              },
+              {
+                "value": "both",
+                "displayName": "Both",
+                "displayNameKey": "Enum_sl_both"
+              },
+              {
+                "value": "auto",
+                "displayName": "Auto (end labels when there is room)",
+                "displayNameKey": "Enum_sl_auto"
+              }
+            ]
+          }
+        },
         "position": {
           "displayName": "Position",
           "displayNameKey": "Prop_legend_position",
@@ -987,6 +938,13 @@
             ]
           }
         },
+        "endPercent": {
+          "displayName": "End labels: % of the column",
+          "displayNameKey": "Prop_legend_endPercent",
+          "type": {
+            "bool": true
+          }
+        },
         "fontFamily": {
           "displayName": "Font",
           "displayNameKey": "Prop_legend_fontFamily",
@@ -1003,6 +961,13 @@
             "formatting": {
               "fontSize": true
             }
+          }
+        },
+        "bold": {
+          "displayName": "Bold",
+          "displayNameKey": "Prop_legend_bold",
+          "type": {
+            "bool": true
           }
         },
         "color": {

@@ -81,7 +81,7 @@ def check(name, ok, detail=""):
     print(f"  [{'OK ' if ok else 'FALLA'}] {name}  {detail}")
 
 
-TEXTS = """() => Array.from(document.querySelectorAll('svg text')).map(t => ({ t: t.textContent, r: t.getBoundingClientRect().toJSON(),
+TEXTS = """() => Array.from(document.querySelectorAll('svg text')).map(t => ({ t: t.textContent, r: t.getBoundingClientRect().toJSON(), ff: t.getAttribute('font-family') || '',
     cls: (t.closest('g[class]') || {}).getAttribute ? t.closest('g[class]').getAttribute('class') : '' }))"""
 
 
@@ -93,8 +93,10 @@ async def scene(b, name, d, W=900, H=520, opts=None, view=0, extra=None):
     out = [x["t"] for x in tt if x["r"]["width"] > 0 and (x["r"]["left"] < -1 or x["r"]["top"] < -1 or x["r"]["right"] > W + 1 or x["r"]["bottom"] > H + 1)]
     ell = [x["t"] for x in tt if "…" in (x["t"] or "") and x["cls"] in ("tcsc-labels", "tcsc-totals")]
     ev = await pg.evaluate("() => __ev.join('')")
-    check(f"{name}: render 1:1, sin errores, textos dentro, sin «…» en etiquetas/totales", ev == "SF" and not errs and not out and not ell,
-          f"ev={ev} fuera={out[:3]} elipsis={ell[:3]} {errs[:2]}")
+    # Ningún texto del gráfico sin font-family (sin ella el SVG cae al Times por defecto: etiquetas al final, 28-11)
+    sinf = [x["t"] for x in tt if not x["ff"].strip()]
+    check(f"{name}: render 1:1, sin errores, textos dentro, sin «…» en etiquetas/totales, todos los textos con font-family", ev == "SF" and not errs and not out and not ell and not sinf,
+          f"ev={ev} fuera={out[:3]} elipsis={ell[:3]} sin_fuente={sinf[:3]} {errs[:2]}")
     r = None
     if extra: r = await extra(pg)
     await pg.close()
@@ -110,8 +112,8 @@ async def run_pro(b):
     tt, _ = await scene(b, "01_stacked_columnas", base)
     tot = texts_of(tt, "tcsc-totals")
     check("Stacked: 9 totales; enero 1,09 M y julio 1,95 M", len(tot) == 9 and tot[0].startswith("1,09") is False and any("1.09" in x or "1,09" in x for x in tot) and any("1.95" in x or "1,95" in x for x in tot), str(tot))
-    leg = [x["t"] for x in tt if x["cls"] in ("tcsc-legend", "tcsc-endlabel", "tcsc-endlabels")]
-    check("Otros con 8 series + Others (10 marcas, Show at most 8): en las etiquetas al final", any(x.startswith("Others") for x in leg) and len([x for x in leg if x]) == 9, str(leg))
+    leg = texts_of(tt, "tcsc-legend")
+    check("Otros con 8 series + Others (10 marcas, Show at most 8) y leyenda arriba por defecto (Tino, 28-11)", "Others" in leg and len([x for x in leg if x]) == 9 and not texts_of(tt, "tcsc-endlabels"), str(leg))
     tt, _ = await scene(b, "02_percent", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"layout": "percent"}}))
     lab = texts_of(tt, "tcsc-labels")
     check("100 %: etiquetas en %", lab and all("%" in x for x in lab), str(lab[:5]))
@@ -157,7 +159,7 @@ async def run_pro(b):
                        objects={"smallMultiples": {"titleFontFamily": "Courier New", "titleSize": 14, "titleBold": False}}), extra=smfont)
     t, fc, loose = r
     props = fc[0]["control"]["properties"] if fc else {}
-    check("SM: título con la fuente, el tamaño (14 pt = 18,7 px) y sin negrita del panel", bool(t) and t[0] == "Courier New" and abs(float(t[1]) - 18.67) < 0.1 and t[2] == "400", str(t))
+    check("SM: título con la fuente, el tamaño (14 pt = 18,7 px) y sin negrita del panel", bool(t) and t[0].startswith("Courier New") and abs(float(t[1]) - 18.67) < 0.1 and t[2] == "400", str(t))
     check("SM: FontControl con titleFontFamily / titleSize / titleBold, sin slices sueltos", bool(fc) and props["fontFamily"]["descriptor"]["propertyName"] == "titleFontFamily"
           and props["fontSize"]["descriptor"]["propertyName"] == "titleSize" and props["bold"]["descriptor"]["propertyName"] == "titleBold" and not loose, f"{[x['uid'] for x in fc]} sueltos={loose}")
     async def smstyle(pg): return await pg.evaluate("() => { const t = Array.from(document.querySelectorAll('svg text')).find(x => x.textContent === 'AFH'); return t && t.getAttribute('font-family'); }")
@@ -171,11 +173,11 @@ async def run_pro(b):
     _, r = await scene(b, "18_titulos_eje_fuente_color", dv(V, "Mes", "Marca", ["Litros"], objects=ax), extra=tit)
     vt = [x for x in r if x[3]]; ct = [x for x in r if not x[3]]
     check("títulos de eje (columnas): valores con Courier New y #C0392B girado; categorías con Georgia y #1F7A4D abajo; 10 pt",
-          vt and ct and vt[0][1] == "Courier New" and vt[0][2] == "#C0392B" and ct[0][1] == "Georgia" and ct[0][2] == "#1F7A4D" and abs(float(vt[0][4]) - 13.33) < 0.05, str(r))
+          vt and ct and vt[0][1].startswith("Courier New") and vt[0][2] == "#C0392B" and ct[0][1].startswith("Georgia") and ct[0][2] == "#1F7A4D" and abs(float(vt[0][4]) - 13.33) < 0.05, str(r))
     _, r = await scene(b, "18b_titulos_eje_barras", dv(V, "Mes", "Marca", ["Litros"], objects=dict(ax, chart={"orientation": "bars"})), extra=tit)
     vt = [x for x in r if not x[3]]; ct = [x for x in r if x[3]]
     check("títulos de eje (barras): el de valores abajo y el de categorías girado, cada uno con lo de su eje",
-          vt and ct and vt[0][1] == "Courier New" and vt[0][2] == "#C0392B" and ct[0][1] == "Georgia" and ct[0][2] == "#1F7A4D", str(r))
+          vt and ct and vt[0][1].startswith("Courier New") and vt[0][2] == "#C0392B" and ct[0][1].startswith("Georgia") and ct[0][2] == "#1F7A4D", str(r))
     _, r = await scene(b, "18c_titulos_eje_ledger_hc", dv(V, "Mes", "Marca", ["Litros"], objects={"style": {"template": "ledger"}, "valueAxis": {"showTitle": True}, "categoryAxis": {"showTitle": True}}), extra=tit)
     check("títulos de eje con Ledger y fuente por defecto: Georgia y el color de eje del estilo (#6E6652)", r and all(x[1].startswith("Georgia") and x[2] == "#6E6652" for x in r), str(r))
     _, r = await scene(b, "18d_titulos_eje_alto_contraste", dv(V, "Mes", "Marca", ["Litros"], objects=dict(ax, accessibility={"highContrast": "on"})), extra=tit)
@@ -235,13 +237,30 @@ async def hito2(b):
     def overlap(items):
         rs = [x[1] for x in items]
         return any(a["left"] < b["right"] and b["left"] < a["right"] and a["top"] < b["bottom"] and b["top"] < a["bottom"] for i, a in enumerate(rs) for b in rs[i + 1:])
-    _, r = await scene(b, "31_etiquetas_final_columnas", dv(V, "Mes", "Marca", ["Litros"]), extra=endl)
+    _, r = await scene(b, "31_etiquetas_final_columnas", dv(V, "Mes", "Marca", ["Litros"], objects={"legend": {"seriesAs": "end"}}), extra=endl)
     check("etiquetas al final (8 marcas + Otros): todas, con %, sin leyenda, sin solaparse", len(r["el"]) == 9 and r["leg"] == 0 and all("%" in x[0] for x in r["el"]) and not overlap(r["el"]), str([x[0] for x in r["el"]]))
-    _, r = await scene(b, "31b_etiquetas_final_barras", dv(V, "Zona", "Canal", ["Litros"]), extra=endl)
+    _, r = await scene(b, "31b_etiquetas_final_barras", dv(V, "Zona", "Canal", ["Litros"], objects={"legend": {"seriesAs": "end"}}), extra=endl)
     check("etiquetas al final en barras (encima de la primera barra): AFH y HOME", len(r["el"]) == 2 and r["leg"] == 0 and not overlap(r["el"]), str([x[0] for x in r["el"]]))
-    _, r = await scene(b, "31c_etiquetas_final_retirada_470x300", dv(V, "Mes", "Marca", ["Litros"], objects={"seriesLabels": {"position": "end"}}), 470, 300, extra=endl)
+    _, r = await scene(b, "31c_etiquetas_final_retirada_470x300", dv(V, "Mes", "Marca", ["Litros"], objects={"legend": {"seriesAs": "end"}}), 470, 300, extra=endl)
     check("etiquetas al final que no caben: se retiran y vuelve la leyenda (ninguna serie se pierde)", (len(r["el"]) == 9 and r["leg"] == 0) or r["leg"] >= 9, f"{len(r['el'])} etiquetas, leyenda {r['leg']}")
-    _, r = await scene(b, "31d_leyenda_y_final", dv(V, "Mes", "Marca", ["Litros"], objects={"seriesLabels": {"position": "both"}}), extra=endl)
+    EF = "() => Array.from(document.querySelectorAll('.tcsc-endlabel text')).map(t => [t.getAttribute('font-family'), t.getAttribute('font-size'), t.getAttribute('fill'), t.getAttribute('font-weight')])"
+    async def endfont(pg): return await pg.evaluate(EF)
+    _, r = await scene(b, "31e_etiquetas_final_fuente_leyenda", dv(V, "Mes", "Marca", ["Litros"], objects={"legend": {"seriesAs": "end", "fontFamily": "Courier New", "fontSize": 11,
+                       "color": {"solid": {"color": "#C0392B"}}, "bold": True}}), extra=endfont)
+    check("etiquetas al final con la fuente, el tamaño (11 pt = 14,7 px), el color y la negrita de la tarjeta Legend",
+          len(r) == 9 and all(x[0].startswith("Courier New") and abs(float(x[1]) - 14.67) < 0.05 and x[2] == "#C0392B" and x[3] == "600" for x in r), str(r[:2]))
+    _, r = await scene(b, "31f_etiquetas_final_por_defecto", dv(V, "Mes", "Marca", ["Litros"], objects={"legend": {"seriesAs": "end"}}), extra=endfont)
+    check("etiquetas al final por defecto: cadena de la colección (Segoe UI…), 9 pt, peso normal", r and all("Segoe UI" in x[0] and x[3] == "400" for x in r), str(r[:1]))
+    async def legcard(pg):
+        fm = await pg.evaluate("() => __v.getFormattingModel()")
+        sl = [x["uid"] for c in fm["cards"] if c["uid"] == "legend_card" for g in c["groups"] for x in g["slices"]]
+        return sl, [c["uid"] for c in fm["cards"]]
+    _, r = await scene(b, "31g_tarjeta_leyenda", dv(V, "Mes", "Marca", ["Litros"]), extra=legcard)
+    check("tarjeta Legend con «Show series as» y el % de las etiquetas al final; sin tarjeta Series labels aparte",
+          "legend_seriesAs" in r[0] and "legend_endPercent" in r[0] and "legend_fontFamily" in r[0] and "seriesLabels_card" not in r[1], str(r[0]))
+    _, r = await scene(b, "31h_auto_opcion", dv(V, "Mes", "Marca", ["Litros"], objects={"legend": {"seriesAs": "auto"}}), extra=endl)
+    check("Show series as = Auto (opción, no defecto): etiquetas al final cuando caben", len(r["el"]) == 9 and r["leg"] == 0, f"{len(r['el'])}/{r['leg']}")
+    _, r = await scene(b, "31d_leyenda_y_final", dv(V, "Mes", "Marca", ["Litros"], objects={"legend": {"seriesAs": "both"}}), extra=endl)
     check("Both: leyenda y etiquetas al final", len(r["el"]) == 9 and r["leg"] == 9, f"{len(r['el'])}/{r['leg']}")
     # Líneas de referencia
     RF = "() => Array.from(document.querySelectorAll('.tcsc-refs text')).map(t => t.textContent)"
@@ -300,17 +319,17 @@ async def hito2(b):
     _, r = await scene(b, "35c_compare_new", dv(V, "Mes", "Marca", ["Litros"], cmp="Litros AA", objects={"series": {"maxSeries": 10}}), extra=newtip)
     check("Compare: Cafè Nord en marzo = «new» en el tooltip", any(i["displayName"] == "Change" and i["value"] == "new" for i in r), str([(i["displayName"], i["value"]) for i in r][-4:]))
     async def endcmp(pg): return await pg.evaluate("() => Array.from(document.querySelectorAll('.tcsc-endlabel text')).map(t => t.textContent)")
-    _, r = await scene(b, "35d_compare_etiquetas_final", dv(V, "Mes", "Marca", ["Litros"], cmp="Litros AA", objects={"chart": {"layout": "percent"}}), extra=endcmp)
+    _, r = await scene(b, "35d_compare_etiquetas_final", dv(V, "Mes", "Marca", ["Litros"], cmp="Litros AA", objects={"chart": {"layout": "percent"}, "legend": {"seriesAs": "end"}}), extra=endcmp)
     check("Compare en etiquetas al final: «nombre % · cambio» (texto neutro si cuota y valor van al revés)", r and all("·" in x for x in r) and not any("parad" in x.lower() for x in r), str(r[:4]))
     async def order(pg): return await pg.evaluate("() => Array.from(document.querySelectorAll('.tcsc-endlabel text, .tcsc-legend g[data-series] text')).map(t => t.textContent)")
-    _, r = await scene(b, "35e_orden_por_cambio", dv(V, "Mes", "Marca", ["Litros"], cmp="Litros AA", objects={"chart": {"stackOrder": "change"}, "seriesLabels": {"position": "legend"}}), extra=order)
+    _, r = await scene(b, "35e_orden_por_cambio", dv(V, "Mes", "Marca", ["Litros"], cmp="Litros AA", objects={"chart": {"stackOrder": "change"}, "legend": {"seriesAs": "legend"}}), extra=order)
     check("Sort by change (Pro): la pila cambia de orden respecto al total", bool(r) and r[:4] != ["Aigua Serena", "Nord Cola", "Nord", "Nord 0,0"], str(r[:4]))
     # Serie a la base (Pro)
     async def base(pg):
         first = await pg.evaluate("() => { const segs = Array.from(document.querySelectorAll('g[data-pt]')).filter(g => g.getAttribute('data-ci') === '0' && g.getAttribute('data-si') === '0'); return segs.map(g => g.getAttribute('data-ser')); }")
         ops = await pg.evaluate("() => Array.from(new Set(Array.from(document.querySelectorAll('g[data-pt] rect.tcsc-hit')).map(r => r.getAttribute('fill-opacity'))))")
         return first, ops
-    _, r = await scene(b, "36_serie_base", dv(V, "Mes", "Marca", ["Litros"], objects={"series": {"baseline": "Nord Cola"}, "seriesLabels": {"position": "legend"}}), extra=base)
+    _, r = await scene(b, "36_serie_base", dv(V, "Mes", "Marca", ["Litros"], objects={"series": {"baseline": "Nord Cola"}, "legend": {"seriesAs": "legend"}}), extra=base)
     check("Baseline series «Nord Cola»: en la base y las demás atenuadas", r[0] == ["s:Nord Cola"] and "0.4" in r[1], str(r))
     async def basehover(pg):
         await pg.evaluate("() => { const it = Array.from(document.querySelectorAll('.tcsc-legend g[data-series]')).find(g => g.getAttribute('data-series') === 's:Fruitia'); it.dispatchEvent(new MouseEvent('mouseenter')); }")
@@ -321,7 +340,7 @@ async def hito2(b):
         await pg.wait_for_timeout(150)
         a["after"] = await pg.evaluate("() => Array.from(document.querySelectorAll('g[data-pt]')).find(g => g.getAttribute('data-ci') === '0' && g.getAttribute('data-si') === '0').getAttribute('data-ser')")
         return a
-    _, r = await scene(b, "36b_serie_base_hover", dv(V, "Mes", "Marca", ["Litros"], objects={"seriesLabels": {"position": "legend"}}), extra=basehover)
+    _, r = await scene(b, "36b_serie_base_hover", dv(V, "Mes", "Marca", ["Litros"], objects={"legend": {"seriesAs": "legend"}}), extra=basehover)
     check("vista previa de la serie base al pasar por la leyenda: baja Fruitia, la leyenda no se mueve, vuelve al salir, sin eventos de render",
           r["first"] == "s:Fruitia" and r["leg0"] == "s:Aigua Serena" and r["after"] == "s:Aigua Serena" and r["ev"] == "SF", str(r))
     # Estilos de la colección

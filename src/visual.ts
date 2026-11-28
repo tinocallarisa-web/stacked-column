@@ -92,14 +92,14 @@ interface Settings {
     labels: boolean; labelContent: string; labelFontFamily: string; labelFontSize: number; labelBold: boolean; labelColor: string;
     labelUnits: string; labelPctDecimals: number; labelHideBelow: number;
     cellColor: string; baseline: string; baselineHover: boolean;
-    slPos: string; slPercent: boolean; seriesLabelFontFamily: string; seriesLabelFontSize: number; slBold: boolean; slColor: string;
+    slPos: string; slPercent: boolean;
     connShow: string; connColor: string; cmpShow: boolean; cmpShown: string;
     refConstShow: boolean; refConstValue: number; refConstLabel: string; refMeanShow: boolean; refColor: string;
     totals: boolean; totalsFontFamily: string; totalsFontSize: number; totalsBold: boolean; totalsColor: string; totalsClustered: boolean;
     valueAxis: boolean; valueAxisFontFamily: string; valueAxisFontSize: number; valueAxisBold: boolean; valueAxisColor: string; gridlines: boolean;
     valueAxisTitle: boolean; valueAxisTitleText: string;
     catAxis: boolean; catAxisFontFamily: string; catAxisFontSize: number; catAxisBold: boolean; catAxisColor: string; catAxisTitle: boolean; catAxisTitleText: string;
-    legend: boolean; legendPos: string; legendFontFamily: string; legendFontSize: number; legendColor: string;
+    legend: boolean; legendPos: string; legendFontFamily: string; legendFontSize: number; legendBold: boolean; legendColor: string;
     smCols: number; smGap: number; smTitleFontFamily: string; smTitleSize: number; smTitleColor: string; smTitleBold: boolean; smTitleAlign: string;
     smBackground: string; smBorder: boolean; smBorderColor: string;
     hcMode: string; patterns: boolean; dataPatterns: boolean; a11yFocusColor: string; a11yFocusWidth: number; minTextSize: number;
@@ -114,14 +114,15 @@ const DEFAULTS: Settings = {
     labels: true, labelContent: "auto", labelFontFamily: FONT_STACK, labelFontSize: TEXT_DEFAULTS.dataLabel, labelBold: false, labelColor: "",
     labelUnits: "auto", labelPctDecimals: 0, labelHideBelow: 3,
     cellColor: "", baseline: "", baselineHover: true,
-    slPos: "auto", slPercent: true, seriesLabelFontFamily: FONT_STACK, seriesLabelFontSize: TEXT_DEFAULTS.dataLabel, slBold: false, slColor: "",
+    // Leyenda arriba por defecto (decisión de Tino, 28-11); las etiquetas al final son una opción del autor.
+    slPos: "legend", slPercent: true,
     connShow: "auto", connColor: "", cmpShow: true, cmpShown: "auto",
     refConstShow: false, refConstValue: 0, refConstLabel: "", refMeanShow: false, refColor: "",
     totals: true, totalsFontFamily: FONT_STACK, totalsFontSize: TEXT_DEFAULTS.dataLabel, totalsBold: true, totalsColor: "", totalsClustered: false,
     valueAxis: true, valueAxisFontFamily: FONT_STACK, valueAxisFontSize: TEXT_DEFAULTS.axis, valueAxisBold: false, valueAxisColor: "#605E5C", gridlines: true,
     valueAxisTitle: false, valueAxisTitleText: "",
     catAxis: true, catAxisFontFamily: FONT_STACK, catAxisFontSize: TEXT_DEFAULTS.axis, catAxisBold: false, catAxisColor: "#605E5C", catAxisTitle: false, catAxisTitleText: "",
-    legend: true, legendPos: "top", legendFontFamily: FONT_STACK, legendFontSize: TEXT_DEFAULTS.legend, legendColor: "#605E5C",
+    legend: true, legendPos: "top", legendFontFamily: FONT_STACK, legendFontSize: TEXT_DEFAULTS.legend, legendBold: false, legendColor: "#605E5C",
     smCols: 0, smGap: 8, smTitleFontFamily: FONT_STACK, smTitleSize: TEXT_DEFAULTS.smTitle, smTitleColor: "#252423", smTitleBold: true, smTitleAlign: "left",
     smBackground: "", smBorder: false, smBorderColor: "#E1DFDD",
     hcMode: "auto", patterns: true, dataPatterns: false, a11yFocusColor: "#1F4E80", a11yFocusWidth: 2, minTextSize: TEXT_DEFAULTS.minText,
@@ -139,8 +140,7 @@ const PROPS: Record<keyof Settings, [string, string]> = {
     labelBold: ["labels", "bold"], labelColor: ["labels", "color"], labelUnits: ["labels", "units"], labelPctDecimals: ["labels", "pctDecimals"],
     labelHideBelow: ["labels", "hideBelow"],
     cellColor: ["series", "cellColor"], baseline: ["series", "baseline"], baselineHover: ["series", "baselineHover"],
-    slPos: ["seriesLabels", "position"], slPercent: ["seriesLabels", "percent"], seriesLabelFontFamily: ["seriesLabels", "fontFamily"],
-    seriesLabelFontSize: ["seriesLabels", "fontSize"], slBold: ["seriesLabels", "bold"], slColor: ["seriesLabels", "color"],
+    slPos: ["legend", "seriesAs"], slPercent: ["legend", "endPercent"],
     connShow: ["connectors", "show"], connColor: ["connectors", "color"], cmpShow: ["compare", "show"], cmpShown: ["compare", "changeShown"],
     refConstShow: ["referenceLines", "constShow"], refConstValue: ["referenceLines", "constValue"], refConstLabel: ["referenceLines", "constLabel"],
     refMeanShow: ["referenceLines", "meanShow"], refColor: ["referenceLines", "color"],
@@ -151,7 +151,7 @@ const PROPS: Record<keyof Settings, [string, string]> = {
     valueAxisTitleText: ["valueAxis", "titleText"],
     catAxis: ["categoryAxis", "show"], catAxisFontFamily: ["categoryAxis", "fontFamily"], catAxisFontSize: ["categoryAxis", "fontSize"], catAxisBold: ["categoryAxis", "bold"],
     catAxisColor: ["categoryAxis", "color"], catAxisTitle: ["categoryAxis", "showTitle"], catAxisTitleText: ["categoryAxis", "titleText"],
-    legend: ["legend", "show"], legendPos: ["legend", "position"], legendFontFamily: ["legend", "fontFamily"], legendFontSize: ["legend", "fontSize"],
+    legend: ["legend", "show"], legendPos: ["legend", "position"], legendFontFamily: ["legend", "fontFamily"], legendFontSize: ["legend", "fontSize"], legendBold: ["legend", "bold"],
     legendColor: ["legend", "color"],
     smCols: ["smallMultiples", "columns"], smGap: ["smallMultiples", "gap"], smTitleFontFamily: ["smallMultiples", "titleFontFamily"], smTitleSize: ["smallMultiples", "titleSize"],
     smTitleColor: ["smallMultiples", "titleColor"], smTitleBold: ["smallMultiples", "titleBold"], smTitleAlign: ["smallMultiples", "titleAlign"],
@@ -824,10 +824,17 @@ export class Visual implements IVisual {
         return Math.max(minPx, ptToPx(clamp(pt, 5, 60)) * this.sc);
     }
 
-    private fam(v: string): string {
+    /**
+     * Cadena de fuente de un ajuste. Un valor que no sea texto se trata como el de por defecto; y si la fuente elegida no
+     * trae familia genérica, se le añade la cadena de la colección detrás: si el navegador no la tiene, sale Segoe UI y no
+     * el Times por defecto del SVG (visto por Tino en las etiquetas al final, 28-11).
+     */
+    private fam(raw: unknown): string {
+        const v = typeof raw === "string" ? raw : "";
         const lk = this.look();
         if (lk?.font && (!v || v === FONT_STACK)) return lk.font;
-        return fontStack(v);
+        const f = fontStack(v);
+        return /(^|,)\s*(serif|sans-serif|monospace|cursive|fantasy|system-ui)\s*$/i.test(f) ? f : f + ", " + FONT_STACK;
     }
 
     /** Ancho real de un texto (canvas measureText): las etiquetas se colocan midiendo, no estimando. */
@@ -851,7 +858,8 @@ export class Visual implements IVisual {
         return {
             lab: this.fz(s.labelFontSize), tot: this.fz(s.totalsFontSize), va: this.fz(s.valueAxisFontSize), ca: this.fz(s.catAxisFontSize),
             leg: this.fz(s.legendFontSize), sm: this.fz(s.smTitleSize), note: this.fz(TEXT_DEFAULTS.note),
-            sl: this.fz(s.seriesLabelFontSize), fSl: this.fam(s.seriesLabelFontFamily),
+            // Las etiquetas de serie al final son la leyenda puesta al final: misma fuente, tamaño, negrita y color.
+            sl: this.fz(s.legendFontSize), fSl: this.fam(s.legendFontFamily),
             fLab: this.fam(s.labelFontFamily), fTot: this.fam(s.totalsFontFamily), fVa: this.fam(s.valueAxisFontFamily),
             fCa: this.fam(s.catAxisFontFamily), fLeg: this.fam(s.legendFontFamily), fSm: this.fam(s.smTitleFontFamily),
         };
@@ -968,7 +976,7 @@ export class Visual implements IVisual {
         const filas: { se: Series; x: number; w: number }[][] = [[]];
         let x = 4, placed = 0;
         for (const se of list) {
-            const w = fl + 6 + Math.min(nameW, this.tw(se.name, fl, fam));
+            const w = fl + 6 + Math.min(nameW, this.tw(se.name, fl, fam, this.s.legendBold));
             if (x + w > W - 4 && filas[filas.length - 1].length) {
                 if (filas.length === maxRows) break;
                 filas.push([]); x = 4;
@@ -1005,8 +1013,8 @@ export class Visual implements IVisual {
         this.el("rect", { x, y: y - fl / 2, width: fl, height: fl, rx: 2, fill, stroke: hc.on ? hc.fg : "none", "stroke-width": 1 }, it);
         const pat = this.patternOf(se, fill, s, hc);
         if (pat) this.el("rect", { x, y: y - fl / 2, width: fl, height: fl, rx: 2, fill: pat, "pointer-events": "none" }, it);
-        const t = this.el("text", { x: x + fl + 5, y: y + fl * 0.35, "font-size": fl, "font-family": fam, fill: hc.on ? hc.fg : s.legendColor }, it);
-        t.textContent = this.fit(se.name, fl, nameW, fam);
+        const t = this.el("text", { x: x + fl + 5, y: y + fl * 0.35, "font-size": fl, "font-family": fam, "font-weight": s.legendBold ? 600 : 400, fill: hc.on ? hc.fg : s.legendColor }, it);
+        t.textContent = this.fit(se.name, fl, nameW, fam, s.legendBold);
         if (t.textContent !== se.name) this.el("title", {}, it).textContent = se.name;
         it.addEventListener("click", (e) => {
             if (this.formatMode) return;
@@ -1285,7 +1293,7 @@ export class Visual implements IVisual {
                 const share = (cg0.neg === 0 || mode === "percent") && cg0.pos > 0 && cell.pos > 0 ? cell.pos / cg0.pos : null;
                 let text = se.name + (s.slPercent && share !== null ? " " + this.pct(share) : "");
                 if (cmpOn) { const ch = this.changeInfo(cell, cg0.pos, cmp0); if (ch.end) text += " · " + ch.end; }
-                endItems.push({ se, cell, text, w: this.tw(text, F.sl, F.fSl, s.slBold) + F.sl + 6, want: 0, at: 0 });
+                endItems.push({ se, cell, text, w: this.tw(text, F.sl, F.fSl, s.legendBold) + F.sl + 6, want: 0, at: 0 });
             }
         }
 
@@ -1378,7 +1386,7 @@ export class Visual implements IVisual {
                 // Columna en blanco: hueco con «—».
                 const t = this.el("text", vertical ? { x: cg.b0 + cg.bw / 2, y: cg.zero - 3, "text-anchor": "middle" } : { x: cg.zero + 3, y: cg.b0 + cg.bw / 2 + F.lab * 0.35 },
                     labelsG);
-                t.setAttribute("font-size", String(F.lab)); t.setAttribute("fill", hc.on ? hc.fg : this.inkDim());
+                t.setAttribute("font-size", String(F.lab)); t.setAttribute("font-family", F.fLab); t.setAttribute("fill", hc.on ? hc.fg : this.inkDim());
                 t.textContent = "—";
             }
             cg.segs.forEach((sg, si) => {
@@ -1604,8 +1612,8 @@ export class Visual implements IVisual {
             const placedE = this.placeEndLabels(endItems, vertical, plot, mR, F);
             if (placedE.length < endItems.length) res.endDropped = true;
             const eg = this.el("g", { class: "tcsc-endlabels" }, g);
-            this.subSelectable(eg, "seriesLabels", this.t("Obj_seriesLabels", "Series labels"), powerbi.visuals.SubSelectionStylesType.Text);
-            const ecol = hc.on ? hc.fg : (s.slColor || this.inkMain());
+            this.subSelectable(eg, "legend", this.t("Obj_legend", "Legend"), powerbi.visuals.SubSelectionStylesType.Text);
+            const ecol = hc.on ? hc.fg : (s.legendColor || this.inkMain());
             for (const e of placedE) {
                 const it = this.el("g", { "data-series": e.se.key, cursor: "pointer", class: "tcsc-endlabel" }, eg);
                 const sw = F.sl * 0.8;
@@ -1626,7 +1634,7 @@ export class Visual implements IVisual {
                 }
                 const pat = this.patternOf(e.se, fill, s, hc);
                 if (pat) this.el("rect", { x: vertical ? plot.x + plot.w + 6 : e.pos, y: ty - sw / 2, width: sw, height: sw, rx: 1.5, fill: pat, "pointer-events": "none" }, it);
-                const t = this.el("text", { x: tx, y: ty + F.sl * 0.35, "font-size": F.sl, "font-family": F.fSl, "font-weight": s.slBold ? 600 : 400, fill: ecol }, it);
+                const t = this.el("text", { x: tx, y: ty + F.sl * 0.35, "font-size": F.sl, "font-family": F.fSl, "font-weight": s.legendBold ? 600 : 400, fill: ecol }, it);
                 t.textContent = e.text;
                 it.addEventListener("click", (ev) => {
                     if (this.formatMode) return;
@@ -2417,8 +2425,7 @@ export class Visual implements IVisual {
             case "totals": return text("totals", true);
             case "valueAxis": return text("valueAxis", false);
             case "categoryAxis": return text("categoryAxis", false);
-            case "legend": return text("legend", false);
-            case "seriesLabels": return text("seriesLabels", true);
+            case "legend": return text("legend", true);
             case "connectors":
                 return { type: powerbi.visuals.SubSelectionStylesType.Shape, stroke: ref("connectors", "color", this.t("Prop_connectors_color", "Line color")) } as any;
             case "referenceLines":
@@ -2532,13 +2539,6 @@ export class Visual implements IVisual {
                 num("labels", "pctDecimals", "Decimals of the %", s.labelPctDecimals),
                 num("labels", "hideBelow", "Hide below % of the column", s.labelHideBelow),
             ]),
-            card("seriesLabels", "Series labels", [
-                dd("seriesLabels", "position", "Show series as", s.slPos, [["auto", "Enum_sl_auto", "Auto (end labels when there is room)"], ["end", "Enum_sl_end", "Labels at the end"],
-                    ["legend", "Enum_sl_legend", "Legend"], ["both", "Enum_sl_both", "Both"]]),
-                tog("seriesLabels", "percent", "Show the % of the column", s.slPercent),
-                font("seriesLabels", s.seriesLabelFontFamily, s.seriesLabelFontSize, s.slBold),
-                col("seriesLabels", "color", "Text color", s.slColor),
-            ]),
             card("totals", "Totals", [
                 tog("totals", "show", "Show", s.totals),
                 font("totals", s.totalsFontFamily, s.totalsFontSize, s.totalsBold),
@@ -2580,8 +2580,12 @@ export class Visual implements IVisual {
             ]),
             card("legend", "Legend", [
                 tog("legend", "show", "Show", s.legend),
+                // Leyenda o etiquetas al final: la fuente, el tamaño, la negrita y el color de esta tarjeta valen para las dos.
+                dd("legend", "seriesAs", "Show series as", s.slPos, [["legend", "Enum_sl_legend", "Legend"], ["end", "Enum_sl_end", "Labels at the end"],
+                    ["both", "Enum_sl_both", "Both"], ["auto", "Enum_sl_auto", "Auto (end labels when there is room)"]]),
                 dd("legend", "position", "Position", s.legendPos, [["top", "Enum_lg_top", "Top"], ["bottom", "Enum_lg_bottom", "Bottom"], ["right", "Enum_lg_right", "Right"]]),
-                font("legend", s.legendFontFamily, s.legendFontSize),
+                tog("legend", "endPercent", "End labels: % of the column", s.slPercent),
+                font("legend", s.legendFontFamily, s.legendFontSize, s.legendBold),
                 col("legend", "color", "Text color", s.legendColor),
             ]),
             card("smallMultiples", "Small multiples", [

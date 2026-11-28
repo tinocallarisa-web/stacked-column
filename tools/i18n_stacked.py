@@ -123,6 +123,7 @@ ES = {
     "Show the % of the column": "Mostrar el % de la columna",
     "Show the change in mix (Pro)": "Mostrar el cambio de mezcla (Pro)",
     "Value (%)": "Valor (%)",
+    "End labels: % of the column": "Etiquetas al final: % de la columna",
     "share {0} · value {1}": "cuota {0} · valor {1}",
     "baseline series": "serie a la base",
     "sort by change in mix": "orden por cambio de mezcla",
