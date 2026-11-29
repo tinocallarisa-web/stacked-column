@@ -43,7 +43,7 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
       { id: "F03", name: "Honest negatives", desc: "Negatives stack below zero with a net total marked \"net\"; in 100% stacked they are counted in a note.", free: true, pro: true },
       { id: "F04", name: "Stable Others", desc: "The largest series keep their name; the rest are added up in one Others, the same in every column and layout.", free: true, pro: true },
       { id: "F05", name: "Series lines", desc: "Lines between the stacks to follow a series; the series under the pointer fills its band.", free: true, pro: true },
-      { id: "F06", name: "Labels that fit", desc: "Value, % of the column or both, only where they fit, never cut; series names at the end of the chart.", free: true, pro: true },
+      { id: "F06", name: "Labels that fit", desc: "Value, % of the column or both, only where they fit, never cut; a legend at the top or the series named at the end of the chart.", free: true, pro: true },
       { id: "F07", name: "Reference lines", desc: "A constant line in every layout and the average of the totals in Stacked.", free: true, pro: true },
       { id: "F08", name: "Conditional formatting (fx)", desc: "Rules that colour each segment by its result.", free: true, pro: true },
       { id: "F09", name: "Native interactions", desc: "Cross-filtering, highlight, bookmarks, drilldown, context menu, keyboard, high contrast, patterns.", free: true, pro: true },
@@ -68,7 +68,7 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
       "Choose Stacked, 100% stacked or Clustered in Format → Chart"
     ],
     freemium: {
-      free: "A complete stacked chart: Stacked, 100% stacked and Clustered as columns or bars, totals always (also on 100% stacked), net totals with negative values, a stable Others, series lines, labels that fit, series names at the end, reference lines, stack and category order, conditional formatting (fx), Report theme and Classic styles, filtering, highlight, bookmarks, drilldown, keyboard, high contrast and 12 languages.",
+      free: "A complete stacked chart: Stacked, 100% stacked and Clustered as columns or bars, totals always (also on 100% stacked), net totals with negative values, a stable Others, series lines, labels that fit, a legend or series names at the end, reference lines, stack and category order, conditional formatting (fx), Report theme and Classic styles, filtering, highlight, bookmarks, drilldown, keyboard, high contrast and 12 languages.",
       pro: [
         "Small multiples with totals",
         "Change in mix vs a prior period",

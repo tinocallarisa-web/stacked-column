@@ -63,14 +63,14 @@ BEST FOR
 • Stock or margin changes with positive and negative values
 
 READ WHAT EACH TOTAL IS MADE OF
-• Three layouts — Stacked, 100% stacked and Clustered — as columns or bars; Auto draws a date axis as columns and long names as bars
+• Three layouts — Stacked, 100% stacked and Clustered — as columns or bars; Auto draws a date axis as columns and a text axis as bars
 • Totals always: on top of every stack, the real total above every 100% column, an optional group total under each cluster
 • Negative values stacked below zero with a net total marked "net"; in 100% stacked they are left out and counted in a note, never hidden
 • One stable Others: the largest series keep their name (8 by default) and the rest are added up, the same set in every column and layout; its tooltip lists its five largest members
 • Series lines between the stacks, to follow a series from one column to the next
 • Labels with value, % of the column or both, written only where they fit, never cut with "…"
-• Series names at the end of the chart instead of a legend
-• Reference lines: a target in every layout and the average of the totals
+• A legend at the top, or the series named at the end of the chart
+• Reference lines: a target in every layout (a % in 100% stacked) and the average of the totals in Stacked
 
 PRO
 • Small multiples: one chart per channel or region on a shared scale, with totals in every panel and the same Others

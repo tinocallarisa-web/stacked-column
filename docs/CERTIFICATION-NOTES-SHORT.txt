@@ -1,7 +1,7 @@
 Stacked Column & Bar Chart by TCViz 1.0.0.0 - GUID stackedColumnTCViz2AF328470E5F496CB4B38827736E9938
 
 SOURCE CODE
-github.com/tinocallarisa-web/stacked-column, branch "certification". Public, no credentials.
+https://github.com/tinocallarisa-web/stacked-column, branch "certification". Public, no credentials.
 
 TESTING THE PREMIUM FEATURES - NO KEY NEEDED
 Pro is granted by the AppSource plan through IVisualLicenseManager; no activation key exists.
@@ -11,7 +11,7 @@ multiples: first 4 panels). Reading view shows the free chart with a note.
 Without licence information (Desktop not signed in) Pro stays off, no watermark.
 
 WHAT TO CHECK
-1. Empty visual: start screen; resize it (three layouts).
+1. Empty visual: start screen.
 2. Sample .pbix (Spanish field names): Axis = Mes, Legend = Marca, Values = Litros.
 Totals on every stack, 8 brands + Others. Format > Chart > Layout: 100% stacked (dimmed totals, series lines),
 Clustered. Values = Variación stock: net totals; in 100% a note counts negatives.
@@ -25,11 +25,10 @@ visual, with a note). Ctrl+click adds. Bookmarks restore the selection.
 6. Keyboard: Tab, arrows, Enter, Ctrl+Enter, Shift+F10, Esc. High contrast.
 
 SETUP GUIDE
-While editing, a small panel lists the fields and styles. It saves style.guide and
-style.template with persistProperties on a user click, never on selection.
+Edit-mode panel; persistProperties (style.guide, style.template) only on a user click.
 
-LINKS ON THE START SCREEN
-Guide (support page) opens only on click or Enter, through host.launchUrl.
+START SCREEN
+Guide link: host.launchUrl, on click or Enter only.
 
 ROWS
 Categorical mapping, window of 30,000; fetchMoreData while Power BI has more, up to 20
@@ -41,4 +40,6 @@ privileges []. No network, no telemetry, no browser storage. src uses no innerHT
 Rendering events: one started/finished pair per update(); hover, series lines, baseline
 preview and licence repaint never call update(). eslint (powerbi-visuals plugin) 0 errors.
 
-Support/privacy/terms: https://tinocallarisa-web.github.io/stacked-column/support.html
+Support: https://tinocallarisa-web.github.io/stacked-column/support.html
+Privacy: https://tinocallarisa-web.github.io/stacked-column/privacy.html
+Terms: https://tinocallarisa-web.github.io/stacked-column/terms.html

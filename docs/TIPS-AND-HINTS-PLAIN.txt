@@ -65,7 +65,7 @@ FREE FEATURES WORTH TURNING ON
 - Series lines (Format → Series lines → On): follow a series from column to column. On by default in 100% stacked
   with a date axis and up to 24 columns; not available in Clustered.
 - Labels at the end (Format → Legend → Show series as): each series named at the end of the last column with its
-  share. If they do not fit, the legend comes back.
+  share. If they do not fit, the legend comes back (with Legend → Show on).
 - Reference lines: a constant line in every layout -- the field is Value (%) in 100% stacked and Value in the
   others -- and the average of the totals in Stacked.
 - Conditional formatting (fx) on Series → Segment color: rules that colour each segment by its result; Others stays
@@ -75,7 +75,7 @@ FREE FEATURES WORTH TURNING ON
 PRO
 ---
 
-- Small multiples: one chart per value, the same Others, order and colours, totals in every panel, the value axis only on the first column.
+- Small multiples: one chart per value, the same Others, order and colours, totals in every panel, the value axis only on the first column of panels (bars: on the bottom row).
 - Compare with: in 100% stacked each segment shows its change in points of share; in Stacked, its change in value
   (Compare with → Change shown). "new" and "gone" for series that appear or disappear. When share and value move in
   opposite directions the label says both, as plain text: "share −0.1 pp · value +2%".

@@ -79,7 +79,7 @@ FREE_PRO = [
     ("Others: the largest series keep their name (8 by default, each with at least 2% of the total) and the rest are added up in one grey, hatched Others — the same set in every layout and column; its tooltip lists its five largest members", "✓", "✓"),
     ("Series lines between stacks (on by default in 100% stacked with a date axis, up to 24 columns); the series under the pointer fills its band", "✓", "✓"),
     ("Data labels: value, % of the column or both, written only where they fit — never cut with \"…\" — in black or white for contrast; hide below a % of the column", "✓", "✓"),
-    ("Series names at the end of the last column (or above the first bar), or a legend at the top, bottom or right that wraps and ends in \"+n more\"", "✓", "✓"),
+    ("A legend (top by default; bottom or right) that wraps and ends in \"+n more\", or the series names at the end of the last column (or above the first bar)", "✓", "✓"),
     ("Reference lines: a constant line in every layout (a % in 100% stacked) and the average of the totals in Stacked", "✓", "✓"),
     ("Stack order by total, model order or name; category order by axis, total or name; each series keeps its colour", "✓", "✓"),
     ("Conditional formatting (fx): rules that colour each segment by its result", "✓", "✓"),
@@ -96,7 +96,7 @@ FREE_PRO = [
 FORMAT = [
     ("Style template", "Report theme or Classic (free), or one of the six collection styles (Pro). Setup guide: turn it back on to see the guide again."),
     ("Chart", "Layout: Stacked, 100% stacked or Clustered. Orientation: Auto (dates: columns, text: bars), Columns or Bars. Gap between groups. Stack order: by total (largest at the base), model order, by name, or by change in mix (Pro). Category order: axis order, by total or by name. Total shows: Net or Positive and negative."),
-    ("Series", "Colour of each series; Segment color (fx) for conditional formatting; Baseline series (Pro) — type the name of a series — and Preview the baseline on legend hover (Pro); Show at most (series with a name, 8 by default); Group below % (2 by default); Others label and colour; segment border colour and width."),
+    ("Series", "Colour of each series; Segment color (fx) for conditional formatting; Baseline series (Pro) — type the name of a series — and Preview the baseline on legend hover (Pro); Show at most (series with a name, 8 by default, up to 60); Group below % (2 by default); Others label and colour; segment border colour and width."),
     ("Data labels", "Show; content: Auto (Stacked: value, 100%: %), Value, % of column, or Value and %; font, size, bold and colour (empty = black or white, whichever reads); display units; decimals of the %; hide below % of the column (3 by default)."),
     ("Totals", "Show; font, size, bold and colour; group total in Clustered (off by default)."),
     ("Series lines", "Show: Auto (100% stacked with dates, up to 24 columns), On or Off; line colour. Not available in Clustered."),
@@ -138,7 +138,7 @@ FAQ = [
      "The tooltip always gives the value, the % of the column and the column total.</p>"),
     ("How do I put the series names next to the chart instead of a legend?",
      "<p><strong>Format → Legend → Show series as → Labels at the end</strong>: each series is named at the end of the last column (above the "
-     "first bar in a bar chart) with its % of that column. If they do not all fit, the legend comes back, so no series is left unnamed. "
+     "first bar in a bar chart) with its % of that column. If they do not all fit, the legend comes back (with Legend → Show on), so no series is left unnamed. "
      "<strong>Both</strong> shows legend and labels; <strong>Auto</strong> uses end labels when there are up to 8 named series and room. They use "
      "the font of the Legend card. Clustered and small multiples use the legend.</p>"),
     ("Can I stack several measures?",
@@ -153,7 +153,7 @@ FAQ = [
     ("What is the baseline series?",
      "<p>Type the name of a series in <strong>Format → Series → Baseline series</strong> (Pro): it moves down to the axis in every column and the "
      "other series are dimmed, so you can compare it column by column against a common base. The totals do not change. Without a name, hovering a "
-     "series in the legend previews it as the baseline while the pointer is there; nothing is saved.</p>"),
+     "series in the legend previews it as the baseline while the pointer is there (not in Clustered); nothing is saved.</p>"),
     ("Why does Clustered say it needs a Legend?",
      "<p>Clustered puts the series of each column side by side, so it needs more than one series: a field in Legend, or several measures in "
      "Values.</p>"),
@@ -245,7 +245,7 @@ def support():
 <p class="lead">Stacked, 100% stacked and clustered columns and bars that answer one question: <em>what is each total made of, and how does
 the mix change?</em> The totals are always there — on top of every stack, dimmed above every 100% column, net when there are negative
 values. The smallest series are added up in one stable Others, series lines join the stacks, and labels are written only where they fit.
-<strong>Pro</strong> adds small multiples with totals in every panel, the change in mix against another period, a baseline series and six
+<strong>Pro</strong> adds small multiples with totals in every panel and one common scale (the value axis only on the first column of panels; bars: on the bottom row), the change in mix against another period, a baseline series and six
 style templates.</p>
 {video}
 <h2 id="quickstart">Quick Start</h2>
@@ -277,7 +277,7 @@ segments and the size of each column from the dimmed total above it. With negati
 
 <h2 id="freepro">Free and Pro</h2>
 {table(["Capability", "Free", "Pro"], FREE_PRO)}
-<p>The free version is a complete, correct stacked chart: nothing in it is capped or hidden. Turn on a Pro capability without a licence
+<p>The free version is a complete, correct stacked chart, with the same limits as Pro. Turn on a Pro capability without a licence
 while editing and it is drawn working under a "Pro preview" watermark that names it. Reading view shows the free chart. Pro is sold per
 user on Microsoft AppSource.</p>
 
@@ -313,7 +313,7 @@ user on Microsoft AppSource.</p>
 <div class="card">
 <ul>
 <li>Not sure which layout? Stacked answers "how big is each total and what is it made of"; 100% stacked answers "how does the mix change"; Clustered compares the series of each column side by side.</li>
-<li>Leave Orientation on Auto: months become columns, long names (regions, brands) become bars and stay readable.</li>
+<li>Leave Orientation on Auto: months become columns, a text axis (regions, brands) becomes bars and stays readable.</li>
 <li>Keep the mix readable: 8 named series is the default. More than that rarely reads; the rest go to Others, which never moves.</li>
 <li>The total is on top of every 100% column, dimmed: keep it, it is the only thing that tells you a column is small.</li>
 <li>Turn the series lines on in Stacked too when the axis is time and the columns are few.</li>

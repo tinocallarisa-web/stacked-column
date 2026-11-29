@@ -14,7 +14,7 @@ TITLE (pick one)
 YOUTUBE DESCRIPTION — FULL VIDEO
 ==========================================
 
-A stacked chart should say how big each total is and what it is made of. In 100% stacked the totals disappear, in small multiples the total labels are disabled, and past 60 series the rest are dropped instead of added up. Stacked Column & Bar Chart by TCViz keeps the totals in every layout, adds the smallest series up in one stable Others, and joins the stacks with series lines.
+A stacked chart should say how big each total is and what it is made of. In the native chart, 100% stacked loses the totals, in small multiples the total labels are disabled, and past 60 series the rest are dropped instead of added up. Stacked Column & Bar Chart by TCViz keeps the totals in every layout, adds the smallest series up in one stable Others, and joins the stacks with series lines.
 
 Get it on Microsoft AppSource: https://marketplace.microsoft.com/en-us/product/tino_callarisa.stacked-column-tcviz
 Documentation and FAQ: https://tinocallarisa-web.github.io/stacked-column/support.html
@@ -40,11 +40,11 @@ CHAPTERS
 ──────────────────────────────────────────
 WHAT IT DOES
 ──────────────────────────────────────────
-✅ Stacked, 100% stacked and Clustered, as columns or bars (a date axis draws columns, long names draw bars)
+✅ Stacked, 100% stacked and Clustered, as columns or bars (a date axis draws columns, a text axis draws bars)
 ✅ Totals always: on top of every stack, the real total above every 100% column, an optional Σ under each cluster
 ✅ Negative values stacked below zero, with a net total marked "net"; in 100% stacked they are counted in a note
 ✅ One stable Others for the smallest series, with its five largest members in the tooltip
-✅ Series lines between the stacks; labels written only where they fit; series names at the end of the chart
+✅ Series lines between the stacks; labels written only where they fit; a legend or the series named at the end of the chart
 ✅ Reference lines and conditional formatting (fx) on the segment colour
 ✅ The measure's number format, dynamic format strings included; twelve languages
 ✅ Click to filter, highlight, bookmarks, drilldown, keyboard navigation, high contrast and patterns

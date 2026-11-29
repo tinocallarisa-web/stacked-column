@@ -64,6 +64,8 @@ try:
     shutil.copy(os.path.join(CAP, "ficha_central.png"), os.path.join(TMP, "central_99.png"))
     exp, I.EXP = I.EXP, TMP
     ficha = I.ficha(P, 99, "What is each total made of, and how does the mix change?")
+    # 6 campos: la plantilla común reserva 31 px por campo y la fila Tooltips quedaba cortada → filas más juntas solo aquí
+    ficha = ficha.replace("</style>", ".rol{margin-bottom:1px}.izq .campos{padding:10px 16px}.izq .campos h2{margin-bottom:4px}</style>", 1)
     I.EXP = exp
     assert "Power BI Desktop, TCViz theme" in ficha   # la imagen es del simulador, no de Desktop
     h1 = os.path.join(TMP, "stacked-column-infographic.html")
@@ -117,7 +119,7 @@ try:
         "ficha_percent", "Both readings, in one chart",
         ["Every column is 100%, so the shares compare — and the dimmed total on top still says how big each month was.",
          "Series lines join the stacks; hover a series and its band fills between the columns.",
-         "The series are named at the end of the last column with their share, instead of a legend.",
+         "The series are named at the end of the last column with their share, or a legend at the top (the default).",
          "Labels are written only where they fit, never cut with \"…\"."], FREE)
     h2s = pagina("stacked-column-shot-2", cabecera("Totals you can trust", "Negative values give a net total marked \"net\"; dozens of series are added up in one stable Others.", FREE) + f"""
 <div class="par"><div class="card"><b>Stock change by month: positives up, negatives down, the net total marked</b><img src="{cap('ficha_negativos')}">

@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: An idea to make the word cloud more useful
+about: An idea to make the stacked chart more useful
 labels: enhancement
 ---
 

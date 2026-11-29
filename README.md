@@ -5,7 +5,7 @@ It answers one question: **what is each total made of, and how does the mix chan
 
 - Totals on top of every stack, dimmed above every 100% column, and net (marked "net") when there are negative values.
 - One stable Others for the smallest series, the same in every layout, column and panel.
-- Series lines between stacks; data labels written only where they fit; series names at the end of the chart.
+- Series lines between stacks; data labels written only where they fit; a legend at the top or the series named at the end of the chart.
 - **Pro:** small multiples with totals in every panel, the change in mix against another period, a baseline series and
   six collection style templates.
 
