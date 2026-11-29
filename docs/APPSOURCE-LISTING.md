@@ -131,7 +131,7 @@ Support: support@tcviz.com
 | Offer alias | `stacked-column-by-tcviz` (internal to Partner Center, buyers do not see it; 3-50 lowercase letters, numbers, hyphens and underscores) |
 | Categories | Part-to-whole; Comparison |
 | Industries | Retail; Financial services |
-| Video | **Not recorded yet.** Paste only the canonical form `https://www.youtube.com/watch?v=<id>` — no shortener, no `/shorts/`, no `/embed/` (policy 100.3.3.3). Then put it in `VIDEO` of `tools/gen_docs.py` and regenerate; linking it from the start screen means `URL_VIDEO` in `src/visual.ts` and a new build. |
+| Video | `https://www.youtube.com/watch?v=Yvk0Zpzy7hc` (product video, 1:23). Canonical form only — no shortener, no `/shorts/`, no `/embed/` (policy 100.3.3.3). The start screen of 1.0.0.0 has no video link (`URL_VIDEO` empty): add it in the next build. |
 | Support / documentation | https://tinocallarisa-web.github.io/stacked-column/support.html |
 | Privacy | https://tinocallarisa-web.github.io/stacked-column/privacy.html |
 | Terms (EULA) | https://tinocallarisa-web.github.io/stacked-column/terms.html |

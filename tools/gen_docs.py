@@ -18,8 +18,8 @@ BASE = "https://tinocallarisa-web.github.io/stacked-column/"
 REPO = "https://github.com/tinocallarisa-web/stacked-column"
 VERSION = json.load(io.open(os.path.join(ROOT, "pbiviz.json"), encoding="utf-8"))["visual"]["version"]
 FECHA = "28 November 2026"
-# Vídeo: aún no existe. Solo vale la forma canónica https://www.youtube.com/watch?v=<id> (política 100.3.3.3).
-VIDEO = ""
+# Vídeo de producto (29-11-2026). Solo vale la forma canónica https://www.youtube.com/watch?v=<id> (política 100.3.3.3).
+VIDEO = "https://www.youtube.com/watch?v=Yvk0Zpzy7hc"
 
 plantilla = io.open(os.path.join(WC, "privacy.html"), encoding="utf-8").read()
 HEAD = plantilla[:plantilla.index("<body>")]

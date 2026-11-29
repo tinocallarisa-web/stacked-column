@@ -11,7 +11,7 @@ The infographic of the offer (`assets/infographic.png`) is generated from this e
 correct the entry, not the image.
 
 Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no trial), from the SPEC (27-11-2026).
-`youtube` stays empty until the video exists; only `https://www.youtube.com/watch?v=<id>` is valid.
+`youtube`: the product video, canonical form only (never a short link).
 
 ```js
   {
@@ -21,7 +21,7 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
     screenshot: "/logos/screenshots/stacked-column.png?v=1",
     infographic: "/logos/screenshots/stacked-column-infographic.png?v=1",
     appSource: "https://marketplace.microsoft.com/en-us/product/tino_callarisa.stacked-column-tcviz?tab=Overview",
-    youtube: "",
+    youtube: "https://www.youtube.com/watch?v=Yvk0Zpzy7hc",
     guide: "/guides/stacked-column.html",
     name: "Stacked Column & Bar Chart by TCViz",
     icon: "/logos/icons/stacked-column.png",
