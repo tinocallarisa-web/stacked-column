@@ -39,6 +39,9 @@ def render(h_html, png1x):
                     "--allow-file-access-from-files", f"--screenshot={png2x}", "--window-size=1366,768", I.uri(h_html)],
                    capture_output=True, timeout=90)
     Image.open(png2x).convert("RGB").resize((1366, 768), Image.LANCZOS).save(png1x, optimize=True)
+    # Partner Center pide 1280x720 desde el 29-11-2026: misma imagen reducida desde la 2x (proporción casi idéntica)
+    d1280 = os.path.join(ASSETS, "1280x720"); os.makedirs(d1280, exist_ok=True)
+    Image.open(png2x).convert("RGB").resize((1280, 720), Image.LANCZOS).save(os.path.join(d1280, os.path.basename(png1x)), optimize=True)
     print("  ", os.path.relpath(png1x, ROOT))
 
 
