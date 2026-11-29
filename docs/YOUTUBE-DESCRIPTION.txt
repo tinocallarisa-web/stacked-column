@@ -22,20 +22,17 @@ Documentation and FAQ: https://tinocallarisa-web.github.io/stacked-column/suppor
 ──────────────────────────────────────────
 CHAPTERS
 ──────────────────────────────────────────
-0:00 The problem: a 100% stacked chart without totals
-0:00 Axis, Values and Legend: the first stacked chart
-0:00 Stacked, 100% stacked and Clustered; columns or bars
-0:00 Totals: on every stack, dimmed above 100% columns, Σ under clusters
-0:00 Negative values and net totals
-0:00 Others: the smallest series added up, the same in every column
-0:00 Series lines and labels at the end of the chart
-0:00 Reference lines and conditional formatting (fx)
-0:00 Pro: change in mix against last year
-0:00 Pro: small multiples with totals in every panel
-0:00 Pro: baseline series and the six styles
-0:00 Free and Pro
-
-(Fill in the timestamps from the final edit. Delete any chapter the video does not show.)
+0:00 Stacked Column & Bar Chart by TCViz
+0:05 Totals on every stack and one stable Others
+0:16 100% stacked keeps the totals; series lines
+0:23 Series named at the end of the chart
+0:28 Columns or bars
+0:35 Pro: change in mix against last year
+0:42 Pro: baseline series
+0:47 Pro: small multiples with totals in every panel
+0:52 Pro: six collection styles and any font
+1:03 Try Pro before you buy: the Pro preview
+1:11 Free and Pro
 
 ──────────────────────────────────────────
 WHAT IT DOES
