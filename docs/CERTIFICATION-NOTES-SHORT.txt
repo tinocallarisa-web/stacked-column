@@ -1,4 +1,5 @@
 Stacked Column & Bar Chart by TCViz 1.0.0.0 - GUID stackedColumnTCViz2AF328470E5F496CB4B38827736E9938
+Resubmission: display name only. Package unchanged.
 
 SOURCE CODE
 https://github.com/tinocallarisa-web/stacked-column, branch "certification". Public, no credentials.
@@ -38,7 +39,7 @@ PRIVACY
 privileges []. No network, no telemetry, no browser storage. src uses no innerHTML. 12 languages.
 
 Rendering events: one started/finished pair per update(); hover, series lines, baseline
-preview and licence repaint never call update(). eslint (powerbi-visuals plugin) 0 errors.
+preview and licence repaint never call update().
 
 Support: https://tinocallarisa-web.github.io/stacked-column/support.html
 Privacy: https://tinocallarisa-web.github.io/stacked-column/privacy.html
