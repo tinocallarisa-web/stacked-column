@@ -71,6 +71,9 @@ async def main():
         # 5. Tamaños: el mismo visual grande, mediano y pequeño
         for nm, (w, h) in {"l": (560, 330), "m": (360, 215), "s": (240, 140)}.items():
             await shot(b, "ficha_size_" + nm, A(), w, h)
+        # 6. 1.1: tendencia (media móvil de 3 meses) y marcadores en los totales, gratis
+        await shot(b, "ficha_tendencia", A(objects={"trend": {"show": True, "type": "moving", "period": 3}, "totals": {"markers": True, "markerShape": "circle", "markerSize": 7}, "labels": {"show": False}, "legend": {"seriesAs": "end"}}), 660, 400)
+        await shot(b, "ficha_tendencia_lineal", A(objects={"trend": {"show": True, "type": "linear"}, "totals": {"markers": True, "markerShape": "diamond"}, "labels": {"show": False}}), 440, 300)
         # Infografía Free / Pro
         await shot(b, "ficha_free", A(), 440, 320)
         await shot(b, "ficha_pro", A(cmp="Litros AA", objects={"chart": {"layout": "percent"}, "legend": {"seriesAs": "end", "endPercent": False}, }), 520, 360)

@@ -6,7 +6,7 @@ Las imágenes del visual son del simulador (tools/simulador/imagenes.py), que pi
 capturas con StackedColumn_Dataset.xlsx (Begudes Nord); ninguna lleva la marca de agua "Pro preview".
 
     node build-test.js --capturas && python tools/simulador/imagenes.py && python tools/gen_infographic.py
-Salida: assets/infographic.png, infographic-pro.png, Screenshot_1..5.png. Los HTML intermedios y las copias 2x van a
+Salida: assets/infographic.png, infographic-pro.png, Screenshot_1..6.png. Los HTML intermedios y las copias 2x van a
 una carpeta temporal (no se escribe nada en C:\\tcviz\\web ni en datos/).
 
 Rechazo Treemap 25-11 (100.3.2.2): ninguna imagen con texto del visual por debajo de ~12 px a 1366x768 y nunca
@@ -142,6 +142,12 @@ try:
          "The scale is shared, so the panels compare; the value axis is drawn once.",
          "Six collection styles (Pro): Boardroom, Ledger, Editorial, Signal, Aurora and Terrace. Report theme and Classic are free.",
          "Without a licence, the first 4 panels show under a Pro preview watermark while you edit."], PRO)
+    una(6, "Where is the total heading?", "A trend line of the totals and markers on every stack — free, new in 1.1.",
+        "ficha_tendencia", "Trend line and markers",
+        ["Format → Trend line: a moving average of the last 3 months (2 to 24) or a linear trend over the whole period.",
+         "It follows the total of every stack; in small multiples each panel gets its own line.",
+         "Markers on the totals — circle, square or diamond — make the line easy to read.",
+         "Hide zero values leaves out segments and months with nothing in them."], FREE)
     # Grande y mediana a 1,2x (la mediana cabe en media altura); la pequeña a 1,8x para que su texto se lea (rechazo 100.3.2.2, 25-11)
     h5 = pagina("stacked-column-shot-5", cabecera("Readable at any size", "The same visual in a large, medium and small slot, the small one enlarged to read it: detail steps aside, the totals stay.", FREE) + f"""
 <div class="tres"><div class="card l"><b>Large · 560 × 330</b><img src="{cap('ficha_size_l')}" style="width:672px;display:block"></div>
