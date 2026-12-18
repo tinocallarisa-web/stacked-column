@@ -1,4 +1,4 @@
-STACKED COLUMN & BAR CHART BY TCVIZ -- TIPS & HINTS (1.0.0.0)
+STACKED COLUMN & BAR CHART BY TCVIZ -- TIPS & HINTS (1.1.0.0)
 =============================================================
 
 Stacked, 100% stacked and clustered columns and bars that answer one question: what is each total made of, and how
@@ -12,10 +12,10 @@ QUICK START
 1. Axis: the columns -- month, region, product.
 2. Values: sales, volume or units.
 3. Legend: what each column is made of -- channel, brand, segment.
-4. Format → Chart → Layout: Stacked, 100% stacked or Clustered.
+4. Format -> Chart -> Layout: Stacked, 100% stacked or Clustered.
 
 The most common surprise: a series you expected is inside Others. Only the 8 largest series keep their name, each
-with at least 2% of the total. Raise Format → Series → Show at most, or lower Group below %.
+with at least 2% of the total. Raise Format -> Series -> Show at most, or lower Group below %.
 
 FIELD WELLS
 -----------
@@ -39,7 +39,7 @@ READING IT
 - The total is on top of every stack. In 100% stacked it is the real total, dimmed: the height no longer tells you
   how big a column is, the number does.
 - With negative values, positives stack up and negatives stack down from zero; the total is the net total and says
-  "net" (or the two totals: Chart → Total shows). In 100% stacked, negatives cannot be a share: they are left out
+  "net" (or the two totals: Chart -> Total shows). In 100% stacked, negatives cannot be a share: they are left out
   and counted in a note under the chart.
 - Others is grey and hatched, always at the end of the stack, and the same set in every column, panel and layout.
   Its tooltip lists its five largest members.
@@ -49,38 +49,44 @@ FORMAT PANE
 -----------
 
 - Style template -- Report theme or Classic (free), or Boardroom, Ledger, Editorial, Signal, Aurora, Terrace (Pro).
-  The setup guide can be turned back on here.
+  The setup guide can be turned back on here. Copy or paste format copies this visual's format into another one.
 - Chart -- layout, orientation, gap between groups, stack order (total, model, name, change in mix in Pro), category
-  order (axis, total, name), net or positive and negative totals.
+  order (axis, total, name), net or positive and negative totals, Hide zero values.
 - Series -- colour per series, Segment color (fx), Baseline series (Pro), Show at most, Group below %, Others label
   and colour, segment borders.
 - Data labels -- content (value, % of column, both), font, size, colour (empty = black or white for contrast),
   display units, decimals of the %, hide below % of the column.
-- Totals (and the Σ group total in Clustered), Series lines, Compare with, Reference lines, Value axis, Category axis,
+- Totals (with Markers on the totals and the Σ group total in Clustered), Trend line, Series lines, Compare with, Reference lines, Value axis, Category axis,
   Legend, Small multiples, Accessibility, Background.
 
 FREE FEATURES WORTH TURNING ON
 ------------------------------
 
-- Series lines (Format → Series lines → On): follow a series from column to column. On by default in 100% stacked
+- Series lines (Format -> Series lines -> On): follow a series from column to column. On by default in 100% stacked
   with a date axis and up to 24 columns; not available in Clustered.
-- Labels at the end (Format → Legend → Show series as): each series named at the end of the last column with its
-  share. If they do not fit, the legend comes back (with Legend → Show on).
+- Labels at the end (Format -> Legend -> Show series as): each series named at the end of the last column with its
+  share. If they do not fit, the legend comes back (with Legend -> Show on).
 - Reference lines: a constant line in every layout -- the field is Value (%) in 100% stacked and Value in the
   others -- and the average of the totals in Stacked.
-- Conditional formatting (fx) on Series → Segment color: rules that colour each segment by its result; Others stays
+- Conditional formatting (fx) on Series -> Segment color: rules that colour each segment by its result; Others stays
   grey.
-- Clustered group total: Totals → Group total in Clustered writes Σ under each group.
+- Clustered group total: Totals -> Group total in Clustered writes Σ under each group.
+- Trend line (Format -> Trend line, Stacked): Linear for "up or down over the period?", Moving average (3 columns by
+  default) to smooth a monthly total. One line per panel in small multiples.
+- Markers on the totals (Totals -> Markers): a circle, square or diamond on top of every stack, good with the trend line.
+- Hide zero values (Chart): no zero segments, no labels of 0, no empty columns.
+- Copy or paste format (Style template): copy the format of one chart and paste it into the other stacked charts of
+  the report, while you edit. Data, texts, fx rules and number settings stay as they are.
 
 PRO
 ---
 
 - Small multiples: one chart per value, the same Others, order and colours, totals in every panel, the value axis only on the first column of panels (bars: on the bottom row).
 - Compare with: in 100% stacked each segment shows its change in points of share; in Stacked, its change in value
-  (Compare with → Change shown). "new" and "gone" for series that appear or disappear. When share and value move in
+  (Compare with -> Change shown). "new" and "gone" for series that appear or disappear. When share and value move in
   opposite directions the label says both, as plain text: "share −0.1 pp · value +2%".
 - Stack order by change in mix: the series that gained share at the base.
-- Baseline series: type a series name in Series → Baseline series; it moves to the axis and the rest are dimmed.
+- Baseline series: type a series name in Series -> Baseline series; it moves to the axis and the rest are dimmed.
   Without a name, hovering a series in the legend previews it (nothing is saved).
 - Six collection styles.
 
@@ -92,7 +98,7 @@ INTERACTION
 - Others carries all its members. Above 1,000 rows the selection stays inside the visual, with a note, so the
   report never breaks.
 - Highlight from other visuals, bookmarks, drilldown, right-click context menu.
-- Keyboard: Tab into the chart, ←/→ columns, ↑/↓ segments, Enter selects, Ctrl+Enter adds, Shift+F10 menu, Esc clears.
+- Keyboard: Tab into the chart, ←/-> columns, ↑/↓ segments, Enter selects, Ctrl+Enter adds, Shift+F10 menu, Esc clears.
 
 GOOD TO KNOW
 ------------
@@ -117,6 +123,6 @@ free chart. Pro is sold per user on Microsoft AppSource; there is no activation 
 PRIVACY
 -------
 
-No network requests ("privileges": []), no telemetry, no browser storage. Everything is computed inside your report.
+No network requests (`"privileges": []`), no telemetry, no browser storage. Everything is computed inside your report.
 
 Support: support@tcviz.com

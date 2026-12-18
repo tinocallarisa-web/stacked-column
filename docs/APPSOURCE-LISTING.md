@@ -1,4 +1,4 @@
-# AppSource Listing — Stacked Column & Bar Chart by TCViz 1.0.0.0
+# AppSource Listing — Stacked Column & Bar Chart by TCViz 1.1.0.0
 
 Copy ready to paste into Partner Center, English only. **Editing this file does not change the offer**: every field
 is pasted by hand in Partner Center. The description is pasted as HTML (the code, tags visible, never copied from the
@@ -15,7 +15,7 @@ total, no total labels in small multiples, series cut at the top 60 — `utillaj
 other). No superlatives that cannot be proven. "Power BI" with capitals. "Dynamic format strings" and "conditional
 formatting (fx)" written as such: OKviz looks for them. Never mention the organisation licence here (policy 100.4).
 Left out on purpose because the code does not do it or it is not tested in Desktop: format on the canvas (declared,
-not tested), hiding zero values, a scale per panel in small multiples, extra measures in the label, plan or prior year
+not tested), a scale per panel in small multiples, extra measures in the label, plan or prior year
 per bar, variation between columns.
 
 ---
@@ -59,7 +59,6 @@ Stacked Column & Bar Chart by TCViz keeps both readings in every layout. It work
 BEST FOR
 • Monthly reviews: sales or volume by month, split by channel, brand or region
 • Mix analysis: how the share of each brand or segment moves from one period to the next
-• Many series: dozens of products or customers, the smallest added up in one Others
 • Stock or margin changes with positive and negative values
 
 READ WHAT EACH TOTAL IS MADE OF
@@ -68,9 +67,11 @@ READ WHAT EACH TOTAL IS MADE OF
 • Negative values stacked below zero with a net total marked "net"; in 100% stacked they are left out and counted in a note, never hidden
 • One stable Others: the largest series keep their name (8 by default) and the rest are added up, the same set in every column and layout; its tooltip lists its five largest members
 • Series lines between the stacks, to follow a series from one column to the next
-• Labels with value, % of the column or both, written only where they fit, never cut with "…"
+• Labels with value, % of the column or both, only where they fit, never cut with "…"
 • A legend at the top, or the series named at the end of the chart
 • Reference lines: a target in every layout (a % in 100% stacked) and the average of the totals in Stacked
+• A trend line of the totals, linear or moving average, and markers on the totals
+• Hide zero values: no empty segments or columns
 
 PRO
 • Small multiples: one chart per channel or region on a shared scale, with totals in every panel and the same Others
@@ -80,13 +81,13 @@ PRO
 • Six collection style templates: Boardroom, Ledger, Editorial, Signal, Aurora and Terrace
 
 FREE AND PRO
-The free version is a complete, correct stacked chart with the same data limits as Pro: the three layouts, totals, negatives, Others, series lines, labels, reference lines and conditional formatting (fx): rules that colour each segment by its result. Pro adds the reading of how the mix changed. Turn on a Pro feature while editing without a licence and it is drawn working, on your own data, under a "Pro preview" watermark that names it; reading view shows the free chart.
+The free version is a complete, correct stacked chart with the same data limits as Pro: the three layouts, totals, negatives, Others, series lines, labels, reference lines, the trend line and conditional formatting (fx): rules that colour each segment by its result. Pro adds the reading of how the mix changed. Turn on a Pro feature while editing without a licence and it is drawn working, on your own data, under a "Pro preview" watermark that names it; reading view shows the free chart.
 
 WORKS LIKE A NATIVE VISUAL
 • Click a segment, a total, a legend item or Others to filter the page; Ctrl+click for several; highlight from other visuals; bookmarks; drilldown; report page tooltips
 • The number format of the measure, dynamic format strings included, so labels match the rest of your report
 • Text that shrinks with the visual; Format pane and texts in 12 languages
-• Report theme and Classic styles, a setup guide and a start screen
+• Report theme and Classic styles, a setup guide, and copy or paste format from one visual to another
 
 ACCESSIBILITY
 Keyboard navigation with a single tab stop, screen-reader descriptions for every segment, high contrast with outlined segments, patterns to tell series apart without colour, labels in black or white for contrast and a minimum text size.
@@ -95,7 +96,6 @@ PRIVACY
 The visual makes no network requests and declares no privileges, so Power BI does not let it send anything anywhere. Everything is computed inside your report.
 
 GETTING STARTED
-You need a category or date field and a measure; for the mix, a second field such as channel or brand.
 1. Axis: the columns — month, region, product.
 2. Values: sales, volume or units.
 3. Legend: what each column is made of — channel, brand, segment. With Pro, add last year to Compare with.
@@ -131,7 +131,7 @@ Support: support@tcviz.com
 | Offer alias | `stacked-column-by-tcviz` (internal to Partner Center, buyers do not see it; 3-50 lowercase letters, numbers, hyphens and underscores) |
 | Categories | Part-to-whole; Comparison |
 | Industries | Retail; Financial services |
-| Video | `https://www.youtube.com/watch?v=Yvk0Zpzy7hc` (product video, 1:23). Canonical form only — no shortener, no `/shorts/`, no `/embed/` (policy 100.3.3.3). The start screen of 1.0.0.0 has no video link (`URL_VIDEO` empty): add it in the next build. |
+| Video | `https://www.youtube.com/watch?v=Yvk0Zpzy7hc` (product video, 1:23). Canonical form only — no shortener, no `/shorts/`, no `/embed/` (policy 100.3.3.3). Since 1.1.0.0 the start screen links to it. |
 | Support / documentation | https://tinocallarisa-web.github.io/stacked-column/support.html |
 | Privacy | https://tinocallarisa-web.github.io/stacked-column/privacy.html |
 | Terms (EULA) | https://tinocallarisa-web.github.io/stacked-column/terms.html |

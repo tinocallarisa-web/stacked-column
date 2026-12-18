@@ -1,15 +1,14 @@
-Stacked Column & Bar Chart by TCViz 1.0.0.0 - GUID stackedColumnTCViz2AF328470E5F496CB4B38827736E9938
-Resubmission: display name only. Package unchanged.
+Stacked Column & Bar Chart by TCViz 1.1.0.0 - GUID stackedColumnTCViz2AF328470E5F496CB4B38827736E9938
+New in 1.1.0.0 (all free): trend line, markers on totals, hide zero values, copy or paste format.
 
 SOURCE CODE
 https://github.com/tinocallarisa-web/stacked-column, branch "certification". Public, no credentials.
 
 TESTING THE PREMIUM FEATURES - NO KEY NEEDED
 Pro is granted by the AppSource plan through IVisualLicenseManager; no activation key exists.
-Open a report in EDIT mode without a licence: each Pro feature is drawn WORKING under
-a "Pro preview" watermark that names it, and Power BI shows its licence notice (small
-multiples: first 4 panels). Reading view shows the free chart with a note.
-Without licence information (Desktop not signed in) Pro stays off, no watermark.
+EDIT mode without a licence: each Pro feature is drawn WORKING under a "Pro preview"
+watermark plus Power BI's licence notice. Reading view shows the free chart with a note.
+No licence information (Desktop signed out): Pro off, no watermark.
 
 WHAT TO CHECK
 1. Empty visual: start screen.
@@ -17,29 +16,28 @@ WHAT TO CHECK
 Totals on every stack, 8 brands + Others. Format > Chart > Layout: 100% stacked (dimmed totals, series lines),
 Clustered. Values = Variación stock: net totals; in 100% a note counts negatives.
 3. Free features: Format > Legend > Show series as = Labels at the end; Reference lines;
-Series > Segment color (fx).
+Series > Segment color (fx). Trend line > Trend of the totals (Linear / Moving average);
+Totals > Markers; Chart > Hide zero values.
 4. Pro: Compare with = Litros AA (change in mix on labels); Small multiples = Canal;
 Style template = Boardroom; Series > Baseline series = a brand name.
-5. Click a segment: other visuals filter by it. A total selects its column, a legend item
-its series, Others all its members (above 1,000 rows the selection stays inside the
-visual, with a note). Ctrl+click adds. Bookmarks restore the selection.
+5. Click a segment, a total (column), a legend item (series) or Others (all members; above
+1,000 rows the selection stays inside, with a note). Ctrl+click adds. Bookmarks.
 6. Keyboard: Tab, arrows, Enter, Ctrl+Enter, Shift+F10, Esc. High contrast.
 
-SETUP GUIDE
-Edit-mode panel; persistProperties (style.guide, style.template) only on a user click.
+SETUP GUIDE AND COPY FORMAT
+Edit-mode panels; persistProperties (style.guide, style.template, style.copyFormat and the
+pasted format) only on a user click. Copy: execCommand("copy") of the settings, no data.
 
 START SCREEN
-Guide link: host.launchUrl, on click or Enter only.
+Guide, product page and video links: host.launchUrl, on click or Enter only.
 
 ROWS
-Categorical mapping, window of 30,000; fetchMoreData while Power BI has more, up to 20
-segments. A warning icon and a note say when rows were left out.
+Window of 30,000; fetchMoreData up to 20 segments; a note says when rows are left out.
 
 PRIVACY
-privileges []. No network, no telemetry, no browser storage. src uses no innerHTML. 12 languages.
+privileges []. No network, no telemetry, no storage, no innerHTML. 12 languages.
 
-Rendering events: one started/finished pair per update(); hover, series lines, baseline
-preview and licence repaint never call update().
+Rendering events: one started/finished pair per update(); hover and repaints never call update().
 
 Support: https://tinocallarisa-web.github.io/stacked-column/support.html
 Privacy: https://tinocallarisa-web.github.io/stacked-column/privacy.html

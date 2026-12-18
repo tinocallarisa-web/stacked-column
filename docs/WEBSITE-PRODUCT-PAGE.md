@@ -1,4 +1,4 @@
-# Website product page — Stacked Column & Bar Chart by TCViz 1.0.0.0
+# Website product page — Stacked Column & Bar Chart by TCViz 1.1.0.0
 
 Entry for `C:\tcviz\web\src\data.jsx` (array `PRODUCTS`, after `treemap`). `pending: true` until Microsoft publishes the
 offer; the AppSource button works then. The start screen of the visual links **only** to the support page
@@ -31,8 +31,8 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
     category: "Part-to-whole",
     price: 0.99,
     noTrial: true,
-    version: "1.0.0.0",
-    updated: "2026-11-28",
+    version: "1.1.0.0",
+    updated: "2026-12-18",
     downloads: 0,
     rating: 0,
     tags: ["Stacked column chart", "Stacked bar chart", "100% stacked", "Sales mix"],
@@ -46,6 +46,9 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
       { id: "F06", name: "Labels that fit", desc: "Value, % of the column or both, only where they fit, never cut; a legend at the top or the series named at the end of the chart.", free: true, pro: true },
       { id: "F07", name: "Reference lines", desc: "A constant line in every layout and the average of the totals in Stacked.", free: true, pro: true },
       { id: "F08", name: "Conditional formatting (fx)", desc: "Rules that colour each segment by its result.", free: true, pro: true },
+      { id: "F15", name: "Trend line and markers", desc: "A linear or moving-average trend of the totals in Stacked, and markers on the totals.", free: true, pro: true },
+      { id: "F16", name: "Hide zero values", desc: "No zero segments and no empty columns, in every layout.", free: true, pro: true },
+      { id: "F17", name: "Copy or paste format", desc: "Copy the colours, fonts and layout of one chart into another while you edit.", free: true, pro: true },
       { id: "F09", name: "Native interactions", desc: "Cross-filtering, highlight, bookmarks, drilldown, context menu, keyboard, high contrast, patterns.", free: true, pro: true },
       { id: "F10", name: "Number format and 12 languages", desc: "The number format of the measure, dynamic format strings included; Format pane and texts in 12 languages.", free: true, pro: true },
       { id: "F11", name: "Small multiples", desc: "One chart per value on a shared scale, with totals in every panel and the same Others.", free: false, pro: true },
@@ -68,7 +71,7 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
       "Choose Stacked, 100% stacked or Clustered in Format → Chart"
     ],
     freemium: {
-      free: "A complete stacked chart: Stacked, 100% stacked and Clustered as columns or bars, totals always (also on 100% stacked), net totals with negative values, a stable Others, series lines, labels that fit, a legend or series names at the end, reference lines, stack and category order, conditional formatting (fx), Report theme and Classic styles, filtering, highlight, bookmarks, drilldown, keyboard, high contrast and 12 languages.",
+      free: "A complete stacked chart: Stacked, 100% stacked and Clustered as columns or bars, totals always (also on 100% stacked), net totals with negative values, a stable Others, series lines, labels that fit, a legend or series names at the end, reference lines, a trend line and markers on the totals, hide zero values, stack and category order, conditional formatting (fx), copy or paste format, Report theme and Classic styles, filtering, highlight, bookmarks, drilldown, keyboard, high contrast and 12 languages.",
       pro: [
         "Small multiples with totals",
         "Change in mix vs a prior period",
@@ -78,10 +81,11 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
       ]
     },
     formattingPane: [
-      { group: "Style", items: "Report theme, Classic; Boardroom, Ledger, Editorial, Signal, Aurora, Terrace (Pro); setup guide" },
-      { group: "Chart", items: "Layout, orientation, gap, stack order, category order, net or positive and negative totals" },
+      { group: "Style", items: "Report theme, Classic; Boardroom, Ledger, Editorial, Signal, Aurora, Terrace (Pro); setup guide; copy or paste format" },
+      { group: "Chart", items: "Layout, orientation, gap, stack order, category order, net or positive and negative totals, hide zero values" },
       { group: "Series", items: "Colours with fx, baseline series (Pro), show at most, group below %, Others label and colour, borders" },
-      { group: "Data labels and totals", items: "Content, font, size, bold, colour, display units, decimals, hide below %; totals font and Σ in Clustered" },
+      { group: "Data labels and totals", items: "Content, font, size, bold, colour, display units, decimals, hide below %; totals font, markers and Σ in Clustered" },
+      { group: "Trend line", items: "Linear or moving average (2–24 columns); colour" },
       { group: "Series lines", items: "Auto, on or off; line colour" },
       { group: "Compare with (Pro)", items: "Show the change in mix; share (pp), value or both" },
       { group: "Reference lines", items: "Constant line with label; average of the totals; colour" },

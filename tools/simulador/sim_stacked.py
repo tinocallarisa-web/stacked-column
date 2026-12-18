@@ -354,6 +354,61 @@ async def hito2(b):
     # Estilos de la colección
     for st in ("boardroom", "ledger", "editorial", "signal", "aurora", "terrace"):
         await scene(b, f"37_estilo_{st}", dv(V, "Mes", "Marca", ["Litros"], objects={"style": {"template": st}, "chart": {"layout": "percent"}}))
+    await hito11(b)
+
+
+async def hito11(b):
+    """1.1 (OKviz F13, FT.BAR04, FC.CART07, FC.CART08): ocultar ceros, marcadores, tendencia y copiar formato."""
+    meses = sorted(V["Mes"].astype(str).unique())
+    marcas = sorted(V["Marca"].unique())
+    V0 = V.copy()
+    V0.loc[V0["Marca"] == marcas[0], "Litros"] = 0          # una serie entera a cero
+    V0.loc[V0["Mes"].astype(str) == meses[-1], "Litros"] = 0  # la última columna entera a cero
+    CNT = "() => ({ hit: document.querySelectorAll('rect.tcsc-hit').length, pts: document.querySelectorAll('g[data-pt]').length, cats: Array.from(document.querySelectorAll('.tcsc-catlabels text')).map(t => t.textContent), zeroTxt: Array.from(document.querySelectorAll('svg text')).filter(t => /^0(\\.0+)?$/.test(t.textContent.trim())).length })"
+    async def cnt(pg): return await pg.evaluate(CNT)
+    _, r0 = await scene(b, "38_ceros_visibles", dv(V0, "Mes", "Marca", ["Litros"]), extra=cnt)
+    _, r1 = await scene(b, "38b_ceros_ocultos", dv(V0, "Mes", "Marca", ["Litros"], objects={"chart": {"hideZeros": True}}), extra=cnt)
+    nm, nb = len(meses), len(marcas)
+    check("Ocultar ceros: quita la columna que es cero entera y no pinta segmentos ni etiquetas a cero",
+          len(r1["cats"]) == len(r0["cats"]) - 1 and r1["pts"] <= r0["pts"] and r1["zeroTxt"] == 0,
+          f"antes {r0}, después {r1}")
+    _, r2 = await scene(b, "38c_ceros_100", dv(V0, "Mes", "Marca", ["Litros"], objects={"chart": {"hideZeros": True, "layout": "percent"}}), extra=cnt)
+    _, r3 = await scene(b, "38d_ceros_clustered", dv(V0, "Mes", "Marca", ["Litros"], objects={"chart": {"hideZeros": True, "layout": "clustered"}}), extra=cnt)
+    check("Ocultar ceros también en 100 % y Clustered", r2["hit"] == r1["hit"] and r3["hit"] == r1["hit"], f"{r2['hit']} {r3['hit']}")
+    MK = """() => { const m = Array.from(document.querySelectorAll('.tcsc-marker')); const t = Array.from(document.querySelectorAll('text.tcsc-total'));
+        const ov = m.some(e => { const a = e.getBoundingClientRect(); return t.some(x => { const b = x.getBoundingClientRect(); return a.left < b.right && a.right > b.left && a.top < b.bottom - 1 && a.bottom > b.top + 1; }); });
+        return { n: m.length, tag: m.length ? m[0].tagName : '', ov, tot: t.length }; }"""
+    async def mk(pg): return await pg.evaluate(MK)
+    for shape, tag in (("circle", "circle"), ("square", "rect"), ("diamond", "path")):
+        _, r = await scene(b, f"39_marcadores_{shape}", dv(V, "Mes", "Marca", ["Litros"], objects={"totals": {"markers": True, "markerShape": shape, "markerSize": 8}}), extra=mk)
+        check(f"Marcadores {shape}: uno por columna, sin pisar el total", r["n"] == nm and r["tag"] == tag and not r["ov"], str(r))
+    _, r = await scene(b, "39b_marcadores_barras", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"orientation": "bars"}, "totals": {"markers": True}}), extra=mk)
+    check("Marcadores en barras: sin pisar el total", r["n"] == nm and not r["ov"], str(r))
+    _, r = await scene(b, "39c_marcadores_percent", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"layout": "percent"}, "totals": {"markers": True}}), extra=mk)
+    check("Marcadores solo en Stacked (en 100 % no)", r["n"] == 0, str(r))
+    TR = "() => Array.from(document.querySelectorAll('polyline.tcsc-trend')).map(p => p.getAttribute('points').split(' ').length)"
+    async def tr(pg): return await pg.evaluate(TR)
+    _, r = await scene(b, "40_tendencia_lineal", dv(V, "Mes", "Marca", ["Litros"], objects={"trend": {"show": True}}), extra=tr)
+    check("Tendencia lineal: una recta (2 puntos)", r == [2], str(r))
+    _, r = await scene(b, "40b_tendencia_movil", dv(V, "Mes", "Marca", ["Litros"], objects={"trend": {"show": True, "type": "moving", "period": 3}}), extra=tr)
+    check("Media móvil de 3: n-2 puntos", r == [nm - 2], str(r))
+    _, r = await scene(b, "40c_tendencia_sm", dv(V, "Mes", "Marca", ["Litros"], panel="Canal", objects={"trend": {"show": True}, "totals": {"markers": True}}), extra=tr)
+    check("Tendencia en small multiples: una por panel", len(r) == V["Canal"].nunique(), str(r))
+    _, r = await scene(b, "40d_tendencia_clustered", dv(V, "Mes", "Marca", ["Litros"], objects={"chart": {"layout": "clustered"}, "trend": {"show": True}}), extra=tr)
+    check("Tendencia solo en Stacked (en Clustered no)", r == [], str(r))
+    # Copiar formato: el panel solo editando y con el interruptor; la lista blanca no lleva lo que cambia la lectura
+    PF = "() => { const el = document.querySelector('.tcviz-formato, [class*=formato]'); const g = document.querySelector('.tcsc-guide'); return { on: !!el, guia: !!(g && g.childElementCount), txt: el ? el.textContent.slice(0, 80) : '' }; }"
+    async def pf(pg): return await pg.evaluate(PF)
+    _, r = await scene(b, "41_copiar_formato_edicion", dv(V, "Mes", "Marca", ["Litros"], objects={"style": {"copyFormat": True}}), view=1, extra=pf)
+    check("Copiar formato: panel al editar con el interruptor, sin la guía encima", r["on"] and not r["guia"], str(r))
+    _, r = await scene(b, "41b_copiar_formato_lectura", dv(V, "Mes", "Marca", ["Litros"], objects={"style": {"copyFormat": True}}), view=0, extra=pf)
+    check("Copiar formato: nunca en lectura", not r["on"], str(r))
+    SPEC = "() => JSON.stringify(Object.keys(__v.formatSpec()).sort()) + '|' + JSON.stringify(__v.formatSpec().chart || {}) + '|' + JSON.stringify(__v.formatSpec().labels || {})"
+    async def spec(pg): return await pg.evaluate(SPEC)
+    _, r = await scene(b, "41c_lista_blanca", dv(V, "Mes", "Marca", ["Litros"]), view=1, extra=spec)
+    check("Lista blanca: sin layout, totalShows, unidades, Compare ni accesibilidad; con fuentes y tendencia",
+          '"layout"' not in r and "totalShows" not in r and '"units"' not in r and "compare" not in r.split("|")[0] and "accessibility" not in r.split("|")[0]
+          and '"fontSize"' in r and "trend" in r.split("|")[0] and "hideZeros" in r, r[:300])
 
 
 async def run_free(b):

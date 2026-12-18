@@ -6,6 +6,17 @@ textos comunes heredados de Box/Radar/Marimekko vienen traducidos de i18n.py. Or
 """
 
 ES = {
+    "Copy or paste format": "Copiar o pegar formato",
+    "Hide zero values": "Ocultar valores cero",
+    "Linear": "Lineal",
+    "Marker shape": "Forma del marcador",
+    "Marker size": "Tamaño del marcador",
+    "Markers on the totals (Stacked)": "Marcadores en los totales (apilado)",
+    "Moving average": "Media móvil",
+    "Moving average: columns": "Media móvil: columnas",
+    "Trend line": "Línea de tendencia",
+    "Trend of the totals (Stacked)": "Tendencia de los totales (apilado)",
+    "Type": "Tipo",
     "% of column": "% de la columna",
     "+{0} more": "+{0} más",
     "100% stacked": "100 % apilado",

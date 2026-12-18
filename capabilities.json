@@ -214,6 +214,13 @@
           "type": {
             "bool": true
           }
+        },
+        "copyFormat": {
+          "displayName": "Copy or paste format",
+          "displayNameKey": "Prop_style_copyFormat",
+          "type": {
+            "bool": true
+          }
         }
       }
     },
@@ -341,6 +348,13 @@
                 "displayNameKey": "Enum_ts_posneg"
               }
             ]
+          }
+        },
+        "hideZeros": {
+          "displayName": "Hide zero values",
+          "displayNameKey": "Prop_chart_hideZeros",
+          "type": {
+            "bool": true
           }
         }
       }
@@ -614,6 +628,43 @@
           "type": {
             "bool": true
           }
+        },
+        "markers": {
+          "displayName": "Markers on the totals (Stacked)",
+          "displayNameKey": "Prop_totals_markers",
+          "type": {
+            "bool": true
+          }
+        },
+        "markerShape": {
+          "displayName": "Marker shape",
+          "displayNameKey": "Prop_totals_markerShape",
+          "type": {
+            "enumeration": [
+              {
+                "value": "circle",
+                "displayName": "Circle",
+                "displayNameKey": "Enum_mk_circle"
+              },
+              {
+                "value": "square",
+                "displayName": "Square",
+                "displayNameKey": "Enum_mk_square"
+              },
+              {
+                "value": "diamond",
+                "displayName": "Diamond",
+                "displayNameKey": "Enum_mk_diamond"
+              }
+            ]
+          }
+        },
+        "markerSize": {
+          "displayName": "Marker size",
+          "displayNameKey": "Prop_totals_markerSize",
+          "type": {
+            "numeric": true
+          }
         }
       }
     },
@@ -733,6 +784,55 @@
         "color": {
           "displayName": "Line color (empty = automatic)",
           "displayNameKey": "Prop_referenceLines_color",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "trend": {
+      "displayName": "Trend line",
+      "displayNameKey": "Obj_trend",
+      "properties": {
+        "show": {
+          "displayName": "Trend of the totals (Stacked)",
+          "displayNameKey": "Prop_trend_show",
+          "type": {
+            "bool": true
+          }
+        },
+        "type": {
+          "displayName": "Type",
+          "displayNameKey": "Prop_trend_type",
+          "type": {
+            "enumeration": [
+              {
+                "value": "linear",
+                "displayName": "Linear",
+                "displayNameKey": "Enum_tr_linear"
+              },
+              {
+                "value": "moving",
+                "displayName": "Moving average",
+                "displayNameKey": "Enum_tr_moving"
+              }
+            ]
+          }
+        },
+        "period": {
+          "displayName": "Moving average: columns",
+          "displayNameKey": "Prop_trend_period",
+          "type": {
+            "numeric": true
+          }
+        },
+        "color": {
+          "displayName": "Line color (empty = automatic)",
+          "displayNameKey": "Prop_trend_color",
           "type": {
             "fill": {
               "solid": {

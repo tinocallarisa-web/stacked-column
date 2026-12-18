@@ -6,6 +6,17 @@ Terminología de Power BI en cada idioma donde existe (Leyenda, Eje, Múltiplos 
 """
 
 P = {
+"Copy or paste format": ["Copiar ou colar formatação", "Copier ou coller la mise en forme", "Format kopieren oder einfügen", "Copia o incolla formato", "Opmaak kopiëren of plakken", "Kopiuj lub wklej formatowanie", "書式のコピーまたは貼り付け", "复制或粘贴格式", "서식 복사 또는 붙여넣기"],
+"Hide zero values": ["Ocultar valores zero", "Masquer les valeurs nulles", "Nullwerte ausblenden", "Nascondi valori zero", "Nulwaarden verbergen", "Ukryj wartości zerowe", "ゼロ値を非表示", "隐藏零值", "0 값 숨기기"],
+"Linear": ["Linear", "Linéaire", "Linear", "Lineare", "Lineair", "Liniowa", "線形", "线性", "선형"],
+"Marker shape": ["Forma do marcador", "Forme du marqueur", "Markierungsform", "Forma dell'indicatore", "Markeringsvorm", "Kształt znacznika", "マーカーの形状", "标记形状", "표식 모양"],
+"Marker size": ["Tamanho do marcador", "Taille du marqueur", "Markierungsgröße", "Dimensione dell'indicatore", "Markeringsgrootte", "Rozmiar znacznika", "マーカーのサイズ", "标记大小", "표식 크기"],
+"Markers on the totals (Stacked)": ["Marcadores nos totais (empilhado)", "Marqueurs sur les totaux (empilé)", "Markierungen an den Summen (gestapelt)", "Indicatori sui totali (in pila)", "Markeringen op de totalen (gestapeld)", "Znaczniki na sumach (skumulowany)", "合計のマーカー (積み上げ)", "总计上的标记 (堆积)", "합계 표식(누적)"],
+"Moving average": ["Média móvel", "Moyenne mobile", "Gleitender Durchschnitt", "Media mobile", "Voortschrijdend gemiddelde", "Średnia ruchoma", "移動平均", "移动平均", "이동 평균"],
+"Moving average: columns": ["Média móvel: colunas", "Moyenne mobile : colonnes", "Gleitender Durchschnitt: Spalten", "Media mobile: colonne", "Voortschrijdend gemiddelde: kolommen", "Średnia ruchoma: kolumny", "移動平均: 列数", "移动平均: 列数", "이동 평균: 열 수"],
+"Trend line": ["Linha de tendência", "Courbe de tendance", "Trendlinie", "Linea di tendenza", "Trendlijn", "Linia trendu", "傾向線", "趋势线", "추세선"],
+"Trend of the totals (Stacked)": ["Tendência dos totais (empilhado)", "Tendance des totaux (empilé)", "Trend der Summen (gestapelt)", "Tendenza dei totali (in pila)", "Trend van de totalen (gestapeld)", "Trend sum (skumulowany)", "合計の傾向 (積み上げ)", "总计趋势 (堆积)", "합계 추세(누적)"],
+"Type": ["Tipo", "Type", "Typ", "Tipo", "Type", "Typ", "種類", "类型", "유형"],
 "% of column": ["% da coluna", "% de la colonne", "% der Spalte", "% della colonna", "% van de kolom", "% kolumny", "列の %", "列的 %", "열의 %"],
 "+{0} more": ["+{0} mais", "+{0} de plus", "+{0} weitere", "+{0} altri", "+{0} meer", "+{0} więcej", "他 {0} 件", "另外 {0} 个", "{0}개 더"],
 "100% stacked": ["100% empilhado", "Empilé 100 %", "100 % gestapelt", "In pila 100%", "100% gestapeld", "Skumulowany 100%", "100% 積み上げ", "百分比堆积", "100% 누적"],

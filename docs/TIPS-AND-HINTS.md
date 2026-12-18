@@ -1,4 +1,4 @@
-# Stacked Column & Bar Chart by TCViz — Tips & Hints (1.0.0.0)
+# Stacked Column & Bar Chart by TCViz — Tips & Hints (1.1.0.0)
 
 Stacked, 100% stacked and clustered columns and bars that answer one question: what is each total made of, and how
 does the mix change? The totals are always there, the smallest series are added up in one stable Others, and labels
@@ -45,14 +45,14 @@ has more. A warning icon and a note say when rows were left out.
 ## Format pane
 
 - Style template — Report theme or Classic (free), or Boardroom, Ledger, Editorial, Signal, Aurora, Terrace (Pro).
-  The setup guide can be turned back on here.
+  The setup guide can be turned back on here. Copy or paste format copies this visual's format into another one.
 - Chart — layout, orientation, gap between groups, stack order (total, model, name, change in mix in Pro), category
-  order (axis, total, name), net or positive and negative totals.
+  order (axis, total, name), net or positive and negative totals, Hide zero values.
 - Series — colour per series, Segment color (fx), Baseline series (Pro), Show at most, Group below %, Others label
   and colour, segment borders.
 - Data labels — content (value, % of column, both), font, size, colour (empty = black or white for contrast),
   display units, decimals of the %, hide below % of the column.
-- Totals (and the Σ group total in Clustered), Series lines, Compare with, Reference lines, Value axis, Category axis,
+- Totals (with Markers on the totals and the Σ group total in Clustered), Trend line, Series lines, Compare with, Reference lines, Value axis, Category axis,
   Legend, Small multiples, Accessibility, Background.
 
 ## Free features worth turning on
@@ -66,6 +66,12 @@ has more. A warning icon and a note say when rows were left out.
 - Conditional formatting (fx) on Series → Segment color: rules that colour each segment by its result; Others stays
   grey.
 - Clustered group total: Totals → Group total in Clustered writes Σ under each group.
+- Trend line (Format → Trend line, Stacked): Linear for "up or down over the period?", Moving average (3 columns by
+  default) to smooth a monthly total. One line per panel in small multiples.
+- Markers on the totals (Totals → Markers): a circle, square or diamond on top of every stack, good with the trend line.
+- Hide zero values (Chart): no zero segments, no labels of 0, no empty columns.
+- Copy or paste format (Style template): copy the format of one chart and paste it into the other stacked charts of
+  the report, while you edit. Data, texts, fx rules and number settings stay as they are.
 
 ## Pro
 

@@ -46,6 +46,7 @@ OBJECTS = [
     ("style", "Style template", [
         ("template", "Template", TEMPLATES),
         ("guide", "Setup guide", "bool"),
+        ("copyFormat", "Copy or paste format", "bool"),
     ]),
     ("chart", "Chart", [
         ("layout", "Layout", E(("stacked", "Enum_ly_stacked", "Stacked"), ("percent", "Enum_ly_percent", "100% stacked"),
@@ -58,6 +59,7 @@ OBJECTS = [
         ("categoryOrder", "Category order", E(("axis", "Enum_co_axis", "Axis order"), ("total", "Enum_co_total", "By total"),
                                               ("name", "Enum_co_name", "By name"))),
         ("totalShows", "Total shows", E(("net", "Enum_ts_net", "Net"), ("posneg", "Enum_ts_posneg", "Positive and negative"))),
+        ("hideZeros", "Hide zero values", "bool"),
     ]),
     ("series", "Series", [
         ("fill", "Color", "colorfx"),
@@ -91,6 +93,9 @@ OBJECTS = [
         ("bold", "Bold", "bool"),
         ("color", "Text color (empty = automatic)", "color"),
         ("clustered", "Group total in Clustered", "bool"),
+        ("markers", "Markers on the totals (Stacked)", "bool"),
+        ("markerShape", "Marker shape", E(("circle", "Enum_mk_circle", "Circle"), ("square", "Enum_mk_square", "Square"), ("diamond", "Enum_mk_diamond", "Diamond"))),
+        ("markerSize", "Marker size", "num"),
     ]),
     ("connectors", "Series lines", [
         ("show", "Show", E(("auto", "Enum_cn_auto", "Auto (100% with dates, up to 24 columns)"), ("on", "Enum_cn_on", "On"), ("off", "Enum_cn_off", "Off"))),
@@ -106,6 +111,12 @@ OBJECTS = [
         ("constValue", "Value", "num"),
         ("constLabel", "Label", "text"),
         ("meanShow", "Average of the totals (Stacked)", "bool"),
+        ("color", "Line color (empty = automatic)", "color"),
+    ]),
+    ("trend", "Trend line", [
+        ("show", "Trend of the totals (Stacked)", "bool"),
+        ("type", "Type", E(("linear", "Enum_tr_linear", "Linear"), ("moving", "Enum_tr_moving", "Moving average"))),
+        ("period", "Moving average: columns", "num"),
         ("color", "Line color (empty = automatic)", "color"),
     ]),
     ("valueAxis", "Value axis", [

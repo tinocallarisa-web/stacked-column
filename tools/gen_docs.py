@@ -17,7 +17,7 @@ NAME = "Stacked Column & Bar Chart by TCViz"
 BASE = "https://tinocallarisa-web.github.io/stacked-column/"
 REPO = "https://github.com/tinocallarisa-web/stacked-column"
 VERSION = json.load(io.open(os.path.join(ROOT, "pbiviz.json"), encoding="utf-8"))["visual"]["version"]
-FECHA = "28 November 2026"
+FECHA = "18 December 2026"
 # Vídeo de producto (29-11-2026). Solo vale la forma canónica https://www.youtube.com/watch?v=<id> (política 100.3.3.3).
 VIDEO = "https://www.youtube.com/watch?v=Yvk0Zpzy7hc"
 
@@ -83,6 +83,10 @@ FREE_PRO = [
     ("Reference lines: a constant line in every layout (a % in 100% stacked) and the average of the totals in Stacked", "✓", "✓"),
     ("Stack order by total, model order or name; category order by axis, total or name; each series keeps its colour", "✓", "✓"),
     ("Conditional formatting (fx): rules that colour each segment by its result", "✓", "✓"),
+    ("Trend line of the totals in Stacked: linear or a moving average of 2 to 24 columns; one per panel in small multiples", "✓", "✓"),
+    ("Markers on the totals in Stacked: circle, square or diamond", "✓", "✓"),
+    ("Hide zero values: no zero segments and no empty columns, in every layout", "✓", "✓"),
+    ("Copy or paste format: copy the colours, fonts, sizes and layout of one visual into another while you edit", "✓", "✓"),
     ("Value and category axes with titles, fonts and gridlines; Report theme and Classic styles; setup guide; start screen", "✓", "✓"),
     ("Cross-filtering by segment, whole column, legend item or Others; highlight; bookmarks; drilldown; context menu; report page tooltips; keyboard navigation; screen-reader descriptions; high contrast; patterns", "✓", "✓"),
     ("Number format of the measure, dynamic format strings included, so labels match the rest of your report; text that shrinks with the visual; 12 languages", "✓", "✓"),
@@ -94,11 +98,12 @@ FREE_PRO = [
 ]
 
 FORMAT = [
-    ("Style template", "Report theme or Classic (free), or one of the six collection styles (Pro). Setup guide: turn it back on to see the guide again."),
-    ("Chart", "Layout: Stacked, 100% stacked or Clustered. Orientation: Auto (dates: columns, text: bars), Columns or Bars. Gap between groups. Stack order: by total (largest at the base), model order, by name, or by change in mix (Pro). Category order: axis order, by total or by name. Total shows: Net or Positive and negative."),
+    ("Style template", "Report theme or Classic (free), or one of the six collection styles (Pro). Setup guide: turn it back on to see the guide again. Copy or paste format: opens a panel, while you edit, to copy this visual's format or paste one copied from another Stacked Column & Bar Chart."),
+    ("Chart", "Layout: Stacked, 100% stacked or Clustered. Orientation: Auto (dates: columns, text: bars), Columns or Bars. Gap between groups. Stack order: by total (largest at the base), model order, by name, or by change in mix (Pro). Category order: axis order, by total or by name. Total shows: Net or Positive and negative. Hide zero values."),
     ("Series", "Colour of each series; Segment color (fx) for conditional formatting; Baseline series (Pro) — type the name of a series — and Preview the baseline on legend hover (Pro); Show at most (series with a name, 8 by default, up to 60); Group below % (2 by default); Others label and colour; segment border colour and width."),
     ("Data labels", "Show; content: Auto (Stacked: value, 100%: %), Value, % of column, or Value and %; font, size, bold and colour (empty = black or white, whichever reads); display units; decimals of the %; hide below % of the column (3 by default)."),
-    ("Totals", "Show; font, size, bold and colour; group total in Clustered (off by default)."),
+    ("Totals", "Show; font, size, bold and colour; group total in Clustered (off by default); Markers on the totals (Stacked), Marker shape (circle, square or diamond) and Marker size."),
+    ("Trend line", "Trend of the totals (Stacked); Type: Linear or Moving average; Moving average: columns (3 by default, 2 to 24); line colour (empty = automatic)."),
     ("Series lines", "Show: Auto (100% stacked with dates, up to 24 columns), On or Off; line colour. Not available in Clustered."),
     ("Compare with", "Show the change in mix (Pro); change shown: Auto (100%: pp, Stacked: value), Share (pp), Value or Both."),
     ("Reference lines", "Constant line with its value and label — the field is called Value (%) in 100% stacked and Value in the other layouts; Average of the totals (Stacked); line colour."),
@@ -157,6 +162,19 @@ FAQ = [
     ("Why does Clustered say it needs a Legend?",
      "<p>Clustered puts the series of each column side by side, so it needs more than one series: a field in Legend, or several measures in "
      "Values.</p>"),
+    ("How do I add a trend line?",
+     "<p><strong>Format → Trend line → Trend of the totals (Stacked)</strong>. <strong>Linear</strong> fits a straight line to the totals (least "
+     "squares); <strong>Moving average</strong> follows the average of the last columns — 3 by default, set it in <strong>Moving average: "
+     "columns</strong>, so the line starts at the third column. It follows the net total, so negative values pull it down. In small multiples "
+     "each panel gets its own line. It is drawn only in Stacked: in 100% stacked every column is 100%, and Clustered has no single total.</p>"),
+    ("What does Hide zero values do?",
+     "<p><strong>Format → Chart → Hide zero values</strong> leaves out the segments whose value is zero, and the columns that are zero in every "
+     "panel, so a series that sold nothing in a month does not get a label or a tooltip of 0.</p>"),
+    ("How do I copy the format of one chart to another?",
+     "<p>While you edit, turn on <strong>Format → Style template → Copy or paste format</strong>. A panel opens over the visual: <strong>Copy this "
+     "format</strong> puts the colours, fonts, sizes and layout on the clipboard as text. In the other Stacked Column &amp; Bar Chart, open the same "
+     "panel, paste the text and choose <strong>Apply</strong>. Not copied: the data, texts, fx rules, number settings and Power BI's General tab. "
+     "Theme colours are pasted as fixed colours. The panel never shows in reading view.</p>"),
     ("Can I use conditional formatting (fx)?",
      "<p>Yes: <strong>Format → Series → Segment color (fx)</strong>. Rules, gradients and field values colour each segment by its result; "
      "Others stays grey. A fixed colour there paints every named segment.</p>"),
@@ -177,8 +195,8 @@ FAQ = [
      "measure with no format gets thousands separators and short totals (1.95M). A date axis shows months as \"Jan 2026\", or the format of the "
      "column.</p>"),
     ("Is my data sent anywhere?",
-     "<p>No. The visual makes no network requests and stores nothing outside your report. The link on the start screen opens only when you click "
-     "it, through Power BI.</p>"),
+     "<p>No. The visual makes no network requests and stores nothing outside your report. The links on the start screen open only when you click "
+     "them, through Power BI.</p>"),
 ]
 
 TROUBLE = [
@@ -319,6 +337,8 @@ user on Microsoft AppSource.</p>
 <li>Turn the series lines on in Stacked too when the axis is time and the columns are few.</li>
 <li>Labels at the end of the chart (Format → Legend → Show series as) read faster than a legend when there are few series.</li>
 <li>For a target, use a constant reference line; in 100% stacked its value is a percent.</li>
+<li>A moving average of 3 columns smooths a monthly total without hiding the turn of the season; the linear trend answers "up or down over the whole period?".</li>
+<li>Made a chart you like? Copy its format (Format → Style template → Copy or paste format) and paste it into the other stacked charts of the report.</li>
 <li>Pro: Compare with + 100% stacked shows which series gained share and which lost it, in points.</li>
 <li>Pro: set a baseline series to compare one series across columns against a flat base.</li>
 <li>Asking "are we on plan?" rather than "what is it made of?" — that is a bar chart against plan, not a stack.</li>
@@ -355,8 +375,9 @@ the change in mix — happens inside Power BI, on the data of your report.</p>
 <h2>3. No network access</h2>
 <p>The visual declares <strong>no network privileges</strong> (<code>"privileges": []</code>), so Power BI does not let it make any web request.
 The icon on the start screen is bundled inside the visual.</p>
-<p>The <em>Guide</em> link on the start screen asks Power BI to open this documentation in your browser, only when you click it (Power BI
+<p>The links on the start screen (guide, product page, video) ask Power BI to open the page in your browser, only when you click them (Power BI
 Desktop asks first). The visual sends nothing.</p>
+<p><em>Copy or paste format</em> puts the format settings of the visual (never your data) on your clipboard, only when you click Copy this format.</p>
 <h2>4. Cookies and storage</h2>
 <p>No cookies and no browser storage. Formatting settings are saved in your report by Power BI, like those of any visual.</p>
 <h2>5. Licensing</h2>

@@ -27,6 +27,7 @@ import { LANDING_ICON } from "./landingIcon";
 import { createProWatermark, renderProWatermark } from "./comun/watermark";
 import { styleSeriesColor } from "./comun/paleta";
 import { FONT_STACK, fontStack, ptToPx, TEXT_DEFAULTS, formatterFor, formatPercent } from "./comun/tipografia";
+import { EspecificacionFormato, PanelFormato, PropiedadFormato, cambiosFormato, crearPanelFormato } from "./comun/plantilla";
 import { buildModel, panelColumns, Model, MCell, MSeries, MeasureIn, OTHERS } from "./model";
 import { Mode, LCol, ColGeom, Seg, Rect, dataExtent, niceScale, layout, highlightRect, valueToPx } from "./layout";
 
@@ -80,14 +81,14 @@ const MIN_BAND = 2;
 
 /** Enlaces de la pantalla de inicio. Solo los que existen: un enlace a 404 es causa de rechazo. */
 const URL_GUIDE = "https://tinocallarisa-web.github.io/stacked-column/support.html";
-const URL_PRODUCT = "";
-const URL_VIDEO = "";
+const URL_PRODUCT = "https://tcviz.com/product/stacked-column/?ref=visual-stacked";
+const URL_VIDEO = "https://www.youtube.com/watch?v=Yvk0Zpzy7hc";
 
 // ─── Ajustes ──────────────────────────────────────────────────────────────────
 
 interface Settings {
     template: string; guide: boolean;
-    layout: string; orientation: string; gap: number; stackOrder: string; categoryOrder: string; totalShows: string;
+    layout: string; orientation: string; gap: number; stackOrder: string; categoryOrder: string; totalShows: string; hideZeros: boolean;
     maxSeries: number; groupBelow: number; othersLabel: string; othersColor: string; borderColor: string; borderWidth: number;
     labels: boolean; labelContent: string; labelFontFamily: string; labelFontSize: number; labelBold: boolean; labelColor: string;
     labelUnits: string; labelPctDecimals: number; labelHideBelow: number;
@@ -96,6 +97,8 @@ interface Settings {
     connShow: string; connColor: string; cmpShow: boolean; cmpShown: string;
     refConstShow: boolean; refConstValue: number; refConstLabel: string; refMeanShow: boolean; refColor: string;
     totals: boolean; totalsFontFamily: string; totalsFontSize: number; totalsBold: boolean; totalsColor: string; totalsClustered: boolean;
+    markers: boolean; markerShape: string; markerSize: number;
+    trendShow: boolean; trendType: string; trendPeriod: number; trendColor: string;
     valueAxis: boolean; valueAxisFontFamily: string; valueAxisFontSize: number; valueAxisBold: boolean; valueAxisColor: string; gridlines: boolean;
     valueAxisTitle: boolean; valueAxisTitleText: string;
     catAxis: boolean; catAxisFontFamily: string; catAxisFontSize: number; catAxisBold: boolean; catAxisColor: string; catAxisTitle: boolean; catAxisTitleText: string;
@@ -109,7 +112,7 @@ interface Settings {
 /** Tamaños de letra en pt (tabla común de la colección, src/comun/tipografia.ts). El total = cifra de etiqueta. */
 const DEFAULTS: Settings = {
     template: "report", guide: true,
-    layout: "stacked", orientation: "auto", gap: 30, stackOrder: "total", categoryOrder: "axis", totalShows: "net",
+    layout: "stacked", orientation: "auto", gap: 30, stackOrder: "total", categoryOrder: "axis", totalShows: "net", hideZeros: false,
     maxSeries: 8, groupBelow: 2, othersLabel: "", othersColor: "#B3B0AD", borderColor: "#FFFFFF", borderWidth: 1,
     labels: true, labelContent: "auto", labelFontFamily: FONT_STACK, labelFontSize: TEXT_DEFAULTS.dataLabel, labelBold: false, labelColor: "",
     labelUnits: "auto", labelPctDecimals: 0, labelHideBelow: 3,
@@ -119,6 +122,8 @@ const DEFAULTS: Settings = {
     connShow: "auto", connColor: "", cmpShow: true, cmpShown: "auto",
     refConstShow: false, refConstValue: 0, refConstLabel: "", refMeanShow: false, refColor: "",
     totals: true, totalsFontFamily: FONT_STACK, totalsFontSize: TEXT_DEFAULTS.dataLabel, totalsBold: true, totalsColor: "", totalsClustered: false,
+    markers: false, markerShape: "circle", markerSize: 6,
+    trendShow: false, trendType: "linear", trendPeriod: 3, trendColor: "",
     valueAxis: true, valueAxisFontFamily: FONT_STACK, valueAxisFontSize: TEXT_DEFAULTS.axis, valueAxisBold: false, valueAxisColor: "#605E5C", gridlines: true,
     valueAxisTitle: false, valueAxisTitleText: "",
     catAxis: true, catAxisFontFamily: FONT_STACK, catAxisFontSize: TEXT_DEFAULTS.axis, catAxisBold: false, catAxisColor: "#605E5C", catAxisTitle: false, catAxisTitleText: "",
@@ -133,7 +138,7 @@ const DEFAULTS: Settings = {
 const PROPS: Record<keyof Settings, [string, string]> = {
     template: ["style", "template"], guide: ["style", "guide"],
     layout: ["chart", "layout"], orientation: ["chart", "orientation"], gap: ["chart", "gap"], stackOrder: ["chart", "stackOrder"],
-    categoryOrder: ["chart", "categoryOrder"], totalShows: ["chart", "totalShows"],
+    categoryOrder: ["chart", "categoryOrder"], totalShows: ["chart", "totalShows"], hideZeros: ["chart", "hideZeros"],
     maxSeries: ["series", "maxSeries"], groupBelow: ["series", "groupBelow"], othersLabel: ["series", "othersLabel"],
     othersColor: ["series", "othersColor"], borderColor: ["series", "borderColor"], borderWidth: ["series", "borderWidth"],
     labels: ["labels", "show"], labelContent: ["labels", "content"], labelFontFamily: ["labels", "fontFamily"], labelFontSize: ["labels", "fontSize"],
@@ -146,6 +151,8 @@ const PROPS: Record<keyof Settings, [string, string]> = {
     refMeanShow: ["referenceLines", "meanShow"], refColor: ["referenceLines", "color"],
     totals: ["totals", "show"], totalsFontFamily: ["totals", "fontFamily"], totalsFontSize: ["totals", "fontSize"], totalsBold: ["totals", "bold"],
     totalsColor: ["totals", "color"], totalsClustered: ["totals", "clustered"],
+    markers: ["totals", "markers"], markerShape: ["totals", "markerShape"], markerSize: ["totals", "markerSize"],
+    trendShow: ["trend", "show"], trendType: ["trend", "type"], trendPeriod: ["trend", "period"], trendColor: ["trend", "color"],
     valueAxis: ["valueAxis", "show"], valueAxisFontFamily: ["valueAxis", "fontFamily"], valueAxisFontSize: ["valueAxis", "fontSize"], valueAxisBold: ["valueAxis", "bold"],
     valueAxisColor: ["valueAxis", "color"], gridlines: ["valueAxis", "gridlines"], valueAxisTitle: ["valueAxis", "showTitle"],
     valueAxisTitleText: ["valueAxis", "titleText"],
@@ -334,6 +341,8 @@ export class Visual implements IVisual {
     private licenseIconShown = false;
     private licenseIconTimer: number | null = null;
     private destroyed = false;
+    /** 1.1: panel de copiar/pegar formato (pieza común plantilla.ts). */
+    private panelFormato: PanelFormato | null = null;
 
     constructor(options: VisualConstructorOptions) {
         this.host = options.host;
@@ -960,6 +969,7 @@ export class Visual implements IVisual {
         this.setNote(all);
         this.renderWatermark(vp.width, vp.height);
         this.renderGuide();
+        this.renderFormatPanel();
         this.warnings();
         this.notifyProFeatureBlocked();
         this.paint();
@@ -1067,7 +1077,16 @@ export class Visual implements IVisual {
         const limit = this.columnLimit(W, H, vertical);
         if (model.columns.length > limit)
             this.drawNotes.push(this.t("UI_ColumnsOf", "Showing {0} of {1} columns.").replace("{0}", String(limit)).replace("{1}", String(model.columns.length)));
-        const all = panels.map(p => panelColumns(model, p, limit));
+        let all = panels.map(p => panelColumns(model, p, limit));
+        // 1.1 Ocultar valores cero: un segmento a cero no se dibuja ni se enfoca, y una columna que es cero en todos los
+        // paneles sale del eje (en todos a la vez: los paneles comparten categorías).
+        if (s.hideZeros) {
+            const nz = (c: MCell) => c.pos !== 0 || c.neg !== 0 || c.value !== 0;
+            all = all.map(pc => pc.map(c => ({ col: c.col, cells: c.cells.filter(nz) })));
+            const keep = new Set<string>();
+            for (const pc of all) for (const c of pc) if (c.cells.length) keep.add(c.col);
+            all = all.map(pc => pc.filter(c => keep.has(c.col)));
+        }
 
         // Etiquetas de serie al final (SPEC §2): en Auto sustituyen a la leyenda cuando hay ≤ 8 series con nombre y sitio;
         // si no caben (o en small multiples y Clustered), leyenda. Nunca se pierde una serie: si alguna se retira, vuelve la leyenda.
@@ -1279,6 +1298,9 @@ export class Visual implements IVisual {
         const totW = totalsOn ? Math.max(0, ...totals.map(t => Math.max(this.tw(t.main || "", F.tot, F.fTot, s.totalsBold), this.tw(t.pos || "", F.tot, F.fTot, s.totalsBold), this.tw(t.neg || "", F.tot, F.fTot, s.totalsBold)))) : 0;
         const anyNegEnd = mode === "stacked" && totalsOn && preGeom.some(cg => (cg.net < 0 && s.totalShows !== "posneg") || (s.totalShows === "posneg" && cg.neg < 0));
         const sigma = mode === "clustered" && s.totals && s.totalsClustered && this.series.length > 1;
+        const markOn = mode === "stacked" && s.markers && n > 0;
+        const markR = clamp(s.markerSize, 2, 16) / 2;
+        const trendOn = mode === "stacked" && s.trendShow && n >= 2;
 
         // Etiquetas de serie al final: última columna (en barras, encima de la primera barra). Texto = nombre + % de la
         // columna (+ cambio de mezcla, Pro). Se miden antes para reservar su margen.
@@ -1327,12 +1349,13 @@ export class Visual implements IVisual {
                 }
             }
             if (sigma) mB += F.tot + 9;
-            mT = totalsOn && mode !== "clustered" ? F.tot + 6 : (showVA ? F.va * 0.6 + 2 : 3);
+            mT = totalsOn && mode !== "clustered" ? F.tot + 6 + (markOn ? markR + 1 : 0) : (showVA ? F.va * 0.6 + 2 : 3) + (markOn ? markR : 0);
             if (sigma) mT = Math.max(mT, 3);
         } else {
             if (showCA) mL += Math.min(W * 0.3, maxCat + 8);
             if (axisW) mB += F.va + 6;
-            if (totalsOn && mode !== "clustered") mR += Math.min(W * 0.25, totW + 6);
+            if (totalsOn && mode !== "clustered") mR += Math.min(W * 0.25, totW + 6 + (markOn ? markR + 1 : 0));
+            else if (markOn) mR += markR + 2;
             if (sigma) mR += Math.min(W * 0.2, totW + this.tw("Σ ", F.tot, F.fTot) + 12);
             mT = (showVA ? 3 : 2) + (endItems.length ? F.sl + 8 : 0);
             const step = (H - mT - mB) / n;
@@ -1342,8 +1365,8 @@ export class Visual implements IVisual {
         // Sitio para el total bajo los negativos (o a su izquierda en barras), dentro del área del gráfico.
         const vr: Rect = { ...plot };
         if (anyNegEnd) {
-            if (vertical) vr.h = Math.max(10, vr.h - (F.tot + 5));
-            else { const d = Math.min(plot.w * 0.25, totW + 6); vr.x += d; vr.w = Math.max(10, vr.w - d); }
+            if (vertical) vr.h = Math.max(10, vr.h - (F.tot + 5 + (markOn ? markR + 1 : 0)));
+            else { const d = Math.min(plot.w * 0.25, totW + 6 + (markOn ? markR + 1 : 0)); vr.x += d; vr.w = Math.max(10, vr.w - d); }
         }
         const gapFrac = mode === "clustered" ? Math.max(0.15, clamp(s.gap, 0, 90) / 100) : clamp(s.gap, 0, 90) / 100;
         const geom = layout(mode, vertical, lcols, vr, dom, gapFrac, Math.max(1, this.series.length));
@@ -1494,6 +1517,9 @@ export class Visual implements IVisual {
 
         // Líneas de referencia: constante en todos los modos (en 100 %, en porcentaje); media de los totales solo en Stacked.
         this.drawReferences(refG, geom, vertical, vr, plot, dom, F, hc, s);
+        // 1.1 Tendencia y marcadores del total (Stacked): sobre el neto de cada columna.
+        if (trendOn) this.drawTrend(refG, geom, vertical, vr, plot, dom, hc, s);
+        if (markOn) this.drawMarkers(totG, geom, vertical, hc, s, markR);
 
         // Línea del cero (encima de los segmentos)
         if (dom[0] < 0 || mode !== "percent") {
@@ -1519,6 +1545,7 @@ export class Visual implements IVisual {
             }
             const tcol = hc.on ? hc.fg : (s.totalsColor || this.inkMain());
             const dim = mode === "percent";
+            const mOff = markOn ? markR + 1 : 0;
             const placed: { a: number; b: number; i: number }[] = [];
             geom.forEach((cg, i) => {
                 if (!show.has(i)) return;
@@ -1527,8 +1554,8 @@ export class Visual implements IVisual {
                     if (!txt) return;
                     const w = this.tw(txt, F.tot, F.fTot, s.totalsBold);
                     let x: number, y: number, anchor: string;
-                    if (vertical) { x = cg.b0 + cg.bw / 2; y = after ? at + F.tot + 2 : at - 4; anchor = "middle"; }
-                    else { y = cg.b0 + cg.bw / 2 + F.tot * 0.35; x = after ? at - 4 : at + 4; anchor = after ? "end" : "start"; }
+                    if (vertical) { x = cg.b0 + cg.bw / 2; y = after ? at + F.tot + 2 + mOff : at - 4 - mOff; anchor = "middle"; }
+                    else { y = cg.b0 + cg.bw / 2 + F.tot * 0.35; x = after ? at - 4 - mOff : at + 4 + mOff; anchor = after ? "end" : "start"; }
                     // Sin pisar otro total (subconjunto en paneles estrechos)
                     const a = vertical ? x - w / 2 : y - F.tot, b = vertical ? x + w / 2 : y;
                     if (placed.some(p => p.i !== i && a < p.b + 2 && b > p.a - 2)) return;
@@ -1769,6 +1796,52 @@ export class Visual implements IVisual {
             t.setAttribute("fill", col);
             t.setAttribute("stroke", this.pageBg()); t.setAttribute("stroke-width", "3"); t.setAttribute("paint-order", "stroke");
             t.textContent = r.txt;
+        }
+    }
+
+    /**
+     * 1.1 Línea de tendencia del total (Stacked, Free): mínimos cuadrados sobre el neto de cada columna, o media móvil
+     * de N columnas. Una por panel; se recorta al área del gráfico. Decoración: sin foco ni clic.
+     */
+    private drawTrend(g: SVGGElement, geom: ColGeom[], vertical: boolean, vr: Rect, plot: Rect, dom: [number, number], hc: HC, s: Settings): void {
+        const ys = geom.map(c => c.net), n = ys.length;
+        let pts: [number, number][] = [];
+        if (s.trendType === "moving") {
+            const k = Math.round(clamp(s.trendPeriod, 2, 24));
+            for (let i = k - 1; i < n; i++) {
+                let t = 0;
+                for (let j = i - k + 1; j <= i; j++) t += ys[j];
+                pts.push([i, t / k]);
+            }
+        } else {
+            const mx = (n - 1) / 2, my = ys.reduce((a, b) => a + b, 0) / n;
+            let num = 0, den = 0;
+            ys.forEach((y, i) => { num += (i - mx) * (y - my); den += (i - mx) * (i - mx); });
+            const b = den ? num / den : 0;
+            pts = [[0, my - b * mx], [n - 1, my + b * (n - 1 - mx)]];
+        }
+        if (pts.length < 2) return;
+        const at = (i: number, v: number) => {
+            const cg = geom[i], c = cg.b0 + cg.bw / 2, p = valueToPx(clamp(v, dom[0], dom[1]), dom, vr, vertical);
+            return vertical ? `${c.toFixed(1)},${p.toFixed(1)}` : `${p.toFixed(1)},${c.toFixed(1)}`;
+        };
+        const col = hc.on ? hc.fg : (s.trendColor || this.inkMain());
+        const line = this.el("polyline", { points: pts.map(([i, v]) => at(i, v)).join(" "), fill: "none", class: "tcsc-trend" }, g);
+        line.setAttribute("style", `stroke:${col};stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:0.85;pointer-events:none`);
+        void plot;
+    }
+
+    /** 1.1 Marcadores del total (Stacked, Free): uno por columna, en el neto. El texto del total se aparta. */
+    private drawMarkers(g: SVGGElement, geom: ColGeom[], vertical: boolean, hc: HC, s: Settings, r: number): void {
+        const fill = hc.on ? hc.fg : (s.totalsColor || this.inkMain());
+        const ring = hc.on ? hc.bg : this.pageBg();
+        for (const cg of geom) {
+            const c = cg.b0 + cg.bw / 2;
+            const x = vertical ? c : cg.netAt, y = vertical ? cg.netAt : c;
+            const st = { fill, stroke: ring, "stroke-width": 1.2, "pointer-events": "none", class: "tcsc-marker" };
+            if (s.markerShape === "square") this.el("rect", { x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...st }, g);
+            else if (s.markerShape === "diamond") this.el("path", { d: `M${x},${y - r * 1.25}L${x + r * 1.25},${y}L${x},${y + r * 1.25}L${x - r * 1.25},${y}Z`, ...st }, g);
+            else this.el("circle", { cx: x, cy: y, r, ...st }, g);
         }
     }
 
@@ -2214,6 +2287,7 @@ export class Visual implements IVisual {
         while (el.firstChild) el.removeChild(el.firstChild);
         const vp = this.lastOptions?.viewport;
         if (!this.isEditing() || this.formatMode || !this.s.guide || !this.canInteract || !vp || vp.width < 380 || vp.height < 260) return;
+        if ((this.lastDv?.metadata?.objects as any)?.style?.copyFormat === true) return;   // el panel de copiar formato, pedido a propósito, manda
         const hc = this.hc().on;
         const azul = hc ? "#FFFF00" : "#2B6CB0";
         const fg = hc ? "#FFFFFF" : "#252423";
@@ -2472,6 +2546,62 @@ export class Visual implements IVisual {
 
     // ── Panel de formato ──────────────────────────────────────────────────────
 
+    /**
+     * Lo que no viaja al copiar el formato (1.1): la guía y el propio interruptor; lo que cambia la lectura de la cifra
+     * (disposición, qué muestra el total, agrupación en Otros, unidades, valor de la línea constante, Compare with) y la
+     * accesibilidad, que es de quien edita. Los textos y las reglas fx (con selector) no viajan nunca.
+     */
+    private static readonly FORMATO_FUERA = ["style.guide", "style.copyFormat", "chart.layout", "chart.totalShows", "series.maxSeries",
+        "series.groupBelow", "labels.units", "referenceLines.constValue", "compare", "accessibility"];
+
+    /** Rangos de los números que viajan: lo que se pega fuera de rango se ignora. */
+    private static readonly FORMATO_RANGO: Record<string, [number, number]> = {
+        "chart.gap": [0, 90], "series.borderWidth": [0, 6], "labels.pctDecimals": [0, 3], "labels.hideBelow": [0, 100],
+        "totals.markerSize": [2, 16], "trend.period": [2, 24], "smallMultiples.columns": [0, 36], "smallMultiples.gap": [0, 60],
+    };
+
+    /** Lista blanca sacada del panel de formato (hecho a mano): tipo por control y rango. Fuentes: familia, tamaño y negrita. */
+    private formatSpec(): EspecificacionFormato {
+        const out: EspecificacionFormato = {};
+        const fuera = Visual.FORMATO_FUERA;
+        const put = (d: any, p: PropiedadFormato) => {
+            if (!d || d.selector || fuera.indexOf(d.objectName) >= 0 || fuera.indexOf(d.objectName + "." + d.propertyName) >= 0) return;
+            const r = Visual.FORMATO_RANGO[d.objectName + "." + d.propertyName];
+            if (r && p.tipo === "numero") { p.min = r[0]; p.max = r[1]; }
+            (out[d.objectName] = out[d.objectName] || {})[d.propertyName] = p;
+        };
+        for (const c of (this.getFormattingModel() as any).cards || []) for (const g of c.groups || []) for (const sl of g.slices || []) {
+            const t = sl.control?.type, pr = sl.control?.properties || {};
+            if (t === powerbi.visuals.FormattingComponent.FontControl) {
+                if (pr.fontFamily) put(pr.fontFamily.descriptor, { tipo: "fuente" });
+                if (pr.fontSize) put(pr.fontSize.descriptor, { tipo: "numero", min: 5, max: 60 });
+                if (pr.bold) put(pr.bold.descriptor, { tipo: "si" });
+            }
+            else if (t === powerbi.visuals.FormattingComponent.ColorPicker) put(pr.descriptor, { tipo: "color" });
+            else if (t === powerbi.visuals.FormattingComponent.ToggleSwitch) put(pr.descriptor, { tipo: "si" });
+            else if (t === powerbi.visuals.FormattingComponent.NumUpDown) put(pr.descriptor, { tipo: "numero" });
+            else if (t === powerbi.visuals.FormattingComponent.Dropdown) put(pr.descriptor, { tipo: "lista", valores: (pr.items || []).map((i: any) => String(i.value)) });
+        }
+        return out;
+    }
+
+    /** Panel de copiar/pegar formato: solo editando, fuera del modo formato y con interacciones. El clic persiste. */
+    private renderFormatPanel(): void {
+        const objs: any = this.lastDv?.metadata?.objects ?? {};
+        const pedido = this.isEditing() && !this.formatMode && this.canInteract && objs?.style?.copyFormat === true;
+        if (!pedido) { this.panelFormato?.el.remove(); this.panelFormato = null; return; }   // al cerrarlo se olvida lo pegado
+        const objetos = () => this.lastDv?.metadata?.objects as any;
+        const spec = () => this.formatSpec();
+        this.panelFormato = this.panelFormato || crearPanelFormato({
+            visual: "stacked-column", nombre: "Stacked Column & Bar Chart", locale: String(this.host.locale || "en-US"), spec, objetos,
+            aplicar: nuevo => this.host.persistProperties(cambiosFormato(nuevo, objetos(), spec(), { style: { copyFormat: false } }) as any),
+            cerrar: () => this.host.persistProperties({ merge: [{ objectName: "style", selector: null as any, properties: { copyFormat: false } }] }),
+        });
+        const hc = this.hc();
+        this.panelFormato.colores(hc.on ? { fondo: hc.bg, texto: hc.fg, borde: hc.sel } : null);
+        if (this.panelFormato.el.parentNode !== this.root) this.root.appendChild(this.panelFormato.el);
+    }
+
     public getFormattingModel(): powerbi.visuals.FormattingModel {
         const s = this.s;
         const T = (k: string, fb: string) => this.t(k, fb);
@@ -2516,7 +2646,8 @@ export class Visual implements IVisual {
             ...PRO_STYLES.map(k => [k, "Enum_tpl_" + k, k.charAt(0).toUpperCase() + k.slice(1) + " (Pro)"] as [string, string, string])];
 
         return { cards: [
-            card("style", "Style template", [dd("style", "template", "Template", s.template, tpls), tog("style", "guide", "Setup guide", s.guide)]),
+            card("style", "Style template", [dd("style", "template", "Template", s.template, tpls), tog("style", "guide", "Setup guide", s.guide),
+                tog("style", "copyFormat", "Copy or paste format", this.lastDv?.metadata?.objects?.["style"]?.["copyFormat"] === true)]),
             card("chart", "Chart", [
                 dd("chart", "layout", "Layout", s.layout, [["stacked", "Enum_ly_stacked", "Stacked"], ["percent", "Enum_ly_percent", "100% stacked"], ["clustered", "Enum_ly_clustered", "Clustered"]]),
                 dd("chart", "orientation", "Orientation", s.orientation, [["auto", "Enum_or_auto", "Auto (dates: columns, text: bars)"], ["columns", "Enum_or_columns", "Columns"], ["bars", "Enum_or_bars", "Bars"]]),
@@ -2525,6 +2656,7 @@ export class Visual implements IVisual {
                     ["change", "Enum_so_change", "By change in mix (Pro)"]]),
                 dd("chart", "categoryOrder", "Category order", s.categoryOrder, [["axis", "Enum_co_axis", "Axis order"], ["total", "Enum_co_total", "By total"], ["name", "Enum_co_name", "By name"]]),
                 dd("chart", "totalShows", "Total shows", s.totalShows, [["net", "Enum_ts_net", "Net"], ["posneg", "Enum_ts_posneg", "Positive and negative"]]),
+                tog("chart", "hideZeros", "Hide zero values", s.hideZeros),
             ]),
             card("series", "Series", [
                 ...seriesColors,
@@ -2554,6 +2686,9 @@ export class Visual implements IVisual {
                 font("totals", s.totalsFontFamily, s.totalsFontSize, s.totalsBold),
                 col("totals", "color", "Text color (empty = automatic)", s.totalsColor),
                 tog("totals", "clustered", "Group total in Clustered", s.totalsClustered),
+                tog("totals", "markers", "Markers on the totals (Stacked)", s.markers),
+                dd("totals", "markerShape", "Marker shape", s.markerShape, [["circle", "Enum_mk_circle", "Circle"], ["square", "Enum_mk_square", "Square"], ["diamond", "Enum_mk_diamond", "Diamond"]]),
+                num("totals", "markerSize", "Marker size", s.markerSize),
             ]),
             card("connectors", "Series lines", [
                 dd("connectors", "show", "Show", s.connShow, [["auto", "Enum_cn_auto", "Auto (100% with dates, up to 24 columns)"], ["on", "Enum_cn_on", "On"], ["off", "Enum_cn_off", "Off"]]),
@@ -2572,6 +2707,12 @@ export class Visual implements IVisual {
                 txt("referenceLines", "constLabel", "Label", s.refConstLabel),
                 tog("referenceLines", "meanShow", "Average of the totals (Stacked)", s.refMeanShow),
                 col("referenceLines", "color", "Line color (empty = automatic)", s.refColor),
+            ]),
+            card("trend", "Trend line", [
+                tog("trend", "show", "Trend of the totals (Stacked)", s.trendShow),
+                dd("trend", "type", "Type", s.trendType, [["linear", "Enum_tr_linear", "Linear"], ["moving", "Enum_tr_moving", "Moving average"]]),
+                num("trend", "period", "Moving average: columns", s.trendPeriod),
+                col("trend", "color", "Line color (empty = automatic)", s.trendColor),
             ]),
             card("valueAxis", "Value axis", [
                 tog("valueAxis", "show", "Show", s.valueAxis),
