@@ -58,7 +58,12 @@ def page(title, sub, body, nav="", search=False):
   <p>© 2026 TCViz · {E(NAME)} · <a href="mailto:support@tcviz.com">support@tcviz.com</a></p>
 </footer>
 '''
-    return (head + "<body>\n" + hdr + "\n" + nav + sb + body + foot + (SCRIPT if search else "") + "\n</body>\n</html>\n")
+    # Solo en support.html (14-12-2026): enlace a la ficha de tcviz.com y contador GoatCounter sin cookies.
+    ficha = ('<p class="tcviz-product-link" style="margin:12px auto;max-width:960px;padding:10px 14px;border:1px solid #d0d7de;border-radius:8px;font-size:15px">'
+             'Prices, free vs Pro and licensing: <a href="https://tcviz.com/product/stacked-column/">product page on tcviz.com</a></p>\n\n') if search else ""
+    goat = ('\n<p style="text-align:center;font-size:12px;color:#6b7280;margin:16px 0">This page counts visits with GoatCounter (no cookies, no personal data). The visual itself collects nothing.</p>'
+            '\n<script data-goatcounter="https://tcviz.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>') if search else ""
+    return (head + "<body>\n" + hdr + "\n" + ficha + nav + sb + body + foot + (SCRIPT if search else "") + goat + "\n</body>\n</html>\n")
 
 
 # ── Datos comunes (contrastados con capabilities.json, src/visual.ts y src/model.ts, 28-11-2026) ─────────────────
