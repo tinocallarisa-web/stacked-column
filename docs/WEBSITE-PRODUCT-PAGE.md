@@ -1,8 +1,8 @@
 # Website product page — Stacked Column & Bar Chart by TCViz 1.1.0.0
 
-Entry for `C:\tcviz\web\src\data.jsx` (array `PRODUCTS`, after `treemap`). `pending: true` until Microsoft publishes the
-offer; the AppSource button works then. The start screen of the visual links **only** to the support page
-(`URL_PRODUCT` and `URL_VIDEO` are empty in `src/visual.ts`), so the web page is not needed for the submission.
+Entry for `C:\tcviz\web\src\data.jsx` (array `PRODUCTS`, after `treemap`): replace the live entry when Microsoft publishes
+1.1.0.0 (the offer is live, so no `pending`). Since 1.1.0.0 the start screen links to the support page, the product page
+(`?ref=visual-stacked`) and the video.
 Then: icon `logos/icons/stacked-column.png` (copy `tools/iconos/stacked-column.png`; SVG in `tools/iconos/stacked-column.svg`),
 screenshot and infographic with `node scripts/screenshots.js`, the guide is generated from this entry by
 `scripts/guides.js`, `node scripts/build.js`.
@@ -15,7 +15,7 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
 
 ```js
   {
-    id: "stacked-column", pending: true,
+    id: "stacked-column",
     docs: "https://tinocallarisa-web.github.io/stacked-column/support.html",
     certified: false,
     screenshot: "/logos/screenshots/stacked-column.png?v=1",
@@ -46,9 +46,9 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
       { id: "F06", name: "Labels that fit", desc: "Value, % of the column or both, only where they fit, never cut; a legend at the top or the series named at the end of the chart.", free: true, pro: true },
       { id: "F07", name: "Reference lines", desc: "A constant line in every layout and the average of the totals in Stacked.", free: true, pro: true },
       { id: "F08", name: "Conditional formatting (fx)", desc: "Rules that colour each segment by its result.", free: true, pro: true },
-      { id: "F15", name: "Trend line and markers", desc: "A linear or moving-average trend of the totals in Stacked, and markers on the totals.", free: true, pro: true },
-      { id: "F16", name: "Hide zero values", desc: "No zero segments and no empty columns, in every layout.", free: true, pro: true },
-      { id: "F17", name: "Copy or paste format", desc: "Copy the colours, fonts and layout of one chart into another while you edit.", free: true, pro: true },
+      { id: "F15", name: "Trend line and markers", desc: "In Stacked: a linear or moving-average trend of the totals, and markers on the totals.", free: true, pro: true },
+      { id: "F16", name: "Hide zero values", desc: "No zero segments, and no columns that are zero in every panel, in every layout.", free: true, pro: true },
+      { id: "F17", name: "Copy or paste format", desc: "Copy the fonts, sizes and chart settings of one Stacked Column & Bar Chart into another while you edit.", free: true, pro: true },
       { id: "F09", name: "Native interactions", desc: "Cross-filtering, highlight, bookmarks, drilldown, context menu, keyboard, high contrast, patterns.", free: true, pro: true },
       { id: "F10", name: "Number format and 12 languages", desc: "The number format of the measure, dynamic format strings included; Format pane and texts in 12 languages.", free: true, pro: true },
       { id: "F11", name: "Small multiples", desc: "One chart per value on a shared scale, with totals in every panel and the same Others.", free: false, pro: true },
@@ -92,6 +92,10 @@ Price as Marimekko and Treemap (0.99 USD per user per month, 9.99 per year, no t
       { group: "Axes and legend", items: "Fonts, gridlines, axis titles; legend or labels at the end, position" },
       { group: "Small multiples (Pro)", items: "Columns, gap, title font and alignment, panel background and border" },
       { group: "Accessibility", items: "High contrast, patterns, focus colour and width, minimum text size" }
+    ],
+    changelog: [
+      ["1.1.0.0", "2026-12-18", "Trend line of the totals (linear or moving average) and markers on the totals in Stacked, hide zero values, and copy or paste format between Stacked Column & Bar Charts — all free. The start screen links to this page and the video."],
+      ["1.0.0.0", "2026-12-03", "First release: stacked, 100% stacked and clustered columns or bars, totals in every layout, net totals with negative values, one stable Others, series lines, labels that fit and reference lines. Pro: small multiples with totals, change in mix against another period, baseline series and six collection styles."]
     ]
   },
 ```

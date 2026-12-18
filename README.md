@@ -6,7 +6,7 @@ It answers one question: **what is each total made of, and how does the mix chan
 - Totals on top of every stack, dimmed above every 100% column, and net (marked "net") when there are negative values.
 - One stable Others for the smallest series, the same in every layout, column and panel.
 - Series lines between stacks; data labels written only where they fit; a legend at the top or the series named at the end of the chart.
-- A trend line of the totals (linear or moving average), markers on the totals, hide zero values, and copy or paste format between visuals.
+- In Stacked, a trend line of the totals (linear or moving average) and markers on the totals; hide zero values; copy or paste format into another Stacked Column & Bar Chart.
 - **Pro:** small multiples with totals in every panel, the change in mix against another period, a baseline series and
   six collection style templates.
 

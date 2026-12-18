@@ -70,8 +70,8 @@ READ WHAT EACH TOTAL IS MADE OF
 • Labels with value, % of the column or both, only where they fit, never cut with "…"
 • A legend at the top, or the series named at the end of the chart
 • Reference lines: a target in every layout (a % in 100% stacked) and the average of the totals in Stacked
-• A trend line of the totals, linear or moving average, and markers on the totals
-• Hide zero values: no empty segments or columns
+• In Stacked: a trend line of the totals, linear or moving average, and markers on the totals
+• Hide zero values: no zero segments, no all-zero columns
 
 PRO
 • Small multiples: one chart per channel or region on a shared scale, with totals in every panel and the same Others
@@ -87,7 +87,7 @@ WORKS LIKE A NATIVE VISUAL
 • Click a segment, a total, a legend item or Others to filter the page; Ctrl+click for several; highlight from other visuals; bookmarks; drilldown; report page tooltips
 • The number format of the measure, dynamic format strings included, so labels match the rest of your report
 • Text that shrinks with the visual; Format pane and texts in 12 languages
-• Report theme and Classic styles, a setup guide, and copy or paste format from one visual to another
+• Report theme and Classic styles, a setup guide, and copy or paste format into another Stacked Column & Bar Chart
 
 ACCESSIBILITY
 Keyboard navigation with a single tab stop, screen-reader descriptions for every segment, high contrast with outlined segments, patterns to tell series apart without colour, labels in black or white for contrast and a minimum text size.

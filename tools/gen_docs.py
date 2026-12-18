@@ -84,9 +84,9 @@ FREE_PRO = [
     ("Stack order by total, model order or name; category order by axis, total or name; each series keeps its colour", "✓", "✓"),
     ("Conditional formatting (fx): rules that colour each segment by its result", "✓", "✓"),
     ("Trend line of the totals in Stacked: linear or a moving average of 2 to 24 columns; one per panel in small multiples", "✓", "✓"),
-    ("Markers on the totals in Stacked: circle, square or diamond", "✓", "✓"),
-    ("Hide zero values: no zero segments and no empty columns, in every layout", "✓", "✓"),
-    ("Copy or paste format: copy the colours, fonts, sizes and layout of one visual into another while you edit", "✓", "✓"),
+    ("Markers on the net total of every stack in Stacked: circle, square or diamond", "✓", "✓"),
+    ("Hide zero values: no zero segments, and no columns that are zero in every panel, in every layout", "✓", "✓"),
+    ("Copy or paste format: copy the fonts, sizes, colours of totals, labels, axes and lines and the chart settings of one Stacked Column & Bar Chart into another while you edit (series colours and Layout are not copied)", "✓", "✓"),
     ("Value and category axes with titles, fonts and gridlines; Report theme and Classic styles; setup guide; start screen", "✓", "✓"),
     ("Cross-filtering by segment, whole column, legend item or Others; highlight; bookmarks; drilldown; context menu; report page tooltips; keyboard navigation; screen-reader descriptions; high contrast; patterns", "✓", "✓"),
     ("Number format of the measure, dynamic format strings included, so labels match the rest of your report; text that shrinks with the visual; 12 languages", "✓", "✓"),
@@ -98,15 +98,15 @@ FREE_PRO = [
 ]
 
 FORMAT = [
-    ("Style template", "Report theme or Classic (free), or one of the six collection styles (Pro). Setup guide: turn it back on to see the guide again. Copy or paste format: opens a panel, while you edit, to copy this visual's format or paste one copied from another Stacked Column & Bar Chart."),
+    ("Style template", "Report theme or Classic (free), or one of the six collection styles (Pro). Setup guide: turn it back on to see the guide again. Copy or paste format: opens a panel, while you edit, to copy this visual's format or paste one copied from another Stacked Column & Bar Chart (series colours and Layout are not copied)."),
     ("Chart", "Layout: Stacked, 100% stacked or Clustered. Orientation: Auto (dates: columns, text: bars), Columns or Bars. Gap between groups. Stack order: by total (largest at the base), model order, by name, or by change in mix (Pro). Category order: axis order, by total or by name. Total shows: Net or Positive and negative. Hide zero values."),
     ("Series", "Colour of each series; Segment color (fx) for conditional formatting; Baseline series (Pro) — type the name of a series — and Preview the baseline on legend hover (Pro); Show at most (series with a name, 8 by default, up to 60); Group below % (2 by default); Others label and colour; segment border colour and width."),
     ("Data labels", "Show; content: Auto (Stacked: value, 100%: %), Value, % of column, or Value and %; font, size, bold and colour (empty = black or white, whichever reads); display units; decimals of the %; hide below % of the column (3 by default)."),
     ("Totals", "Show; font, size, bold and colour; group total in Clustered (off by default); Markers on the totals (Stacked), Marker shape (circle, square or diamond) and Marker size."),
-    ("Trend line", "Trend of the totals (Stacked); Type: Linear or Moving average; Moving average: columns (3 by default, 2 to 24); line colour (empty = automatic)."),
     ("Series lines", "Show: Auto (100% stacked with dates, up to 24 columns), On or Off; line colour. Not available in Clustered."),
     ("Compare with", "Show the change in mix (Pro); change shown: Auto (100%: pp, Stacked: value), Share (pp), Value or Both."),
     ("Reference lines", "Constant line with its value and label — the field is called Value (%) in 100% stacked and Value in the other layouts; Average of the totals (Stacked); line colour."),
+    ("Trend line", "Trend of the totals (Stacked); Type: Linear or Moving average; Moving average: columns (3 by default, 2 to 24); line colour (empty = automatic)."),
     ("Value axis", "Show; font, size, bold and colour; gridlines; axis title and its text (empty = the measure name)."),
     ("Category axis", "Show; font, size, bold and colour; axis title and its text (empty = the field name)."),
     ("Legend", "Show; Show series as: Legend, Labels at the end, Both, or Auto (end labels when there is room); position top, bottom or right; % of the column on the end labels; font, size, bold and colour, also used by the end labels."),
@@ -166,15 +166,18 @@ FAQ = [
      "<p><strong>Format → Trend line → Trend of the totals (Stacked)</strong>. <strong>Linear</strong> fits a straight line to the totals (least "
      "squares); <strong>Moving average</strong> follows the average of the last columns — 3 by default, set it in <strong>Moving average: "
      "columns</strong>, so the line starts at the third column. It follows the net total, so negative values pull it down. In small multiples "
-     "each panel gets its own line. It is drawn only in Stacked: in 100% stacked every column is 100%, and Clustered has no single total.</p>"),
+     "each panel gets its own line. It is drawn only in Stacked: in 100% stacked every column is 100%, and Clustered has no single total. "
+     "With Hide zero values on, a column left out is left out of the trend too.</p>"),
     ("What does Hide zero values do?",
      "<p><strong>Format → Chart → Hide zero values</strong> leaves out the segments whose value is zero, and the columns that are zero in every "
      "panel, so a series that sold nothing in a month does not get a label or a tooltip of 0.</p>"),
     ("How do I copy the format of one chart to another?",
      "<p>While you edit, turn on <strong>Format → Style template → Copy or paste format</strong>. A panel opens over the visual: <strong>Copy this "
-     "format</strong> puts the colours, fonts, sizes and layout on the clipboard as text. In the other Stacked Column &amp; Bar Chart, open the same "
-     "panel, paste the text and choose <strong>Apply</strong>. Not copied: the data, texts, fx rules, number settings and Power BI's General tab. "
-     "Theme colours are pasted as fixed colours. The panel never shows in reading view.</p>"),
+     "format</strong> puts the fonts, sizes, the colours of totals, labels, axes, Others and lines, and the chart settings on the clipboard as text. "
+     "In the other Stacked Column &amp; Bar Chart, open the same panel, paste the text and choose <strong>Apply</strong>: it replaces the current look. "
+     "Not copied: series colours, Layout, Total shows, Show at most and Group below %, display units, the constant line value, Compare with, "
+     "Accessibility, the data, texts, fx rules and Power BI's General tab. Theme colours are pasted as fixed colours. The panel never shows in "
+     "reading view.</p>"),
     ("Can I use conditional formatting (fx)?",
      "<p>Yes: <strong>Format → Series → Segment color (fx)</strong>. Rules, gradients and field values colour each segment by its result; "
      "Others stays grey. A fixed colour there paints every named segment.</p>"),
@@ -205,6 +208,7 @@ TROUBLE = [
     ("A series I expected is inside Others", "Raise Format → Series → Show at most, or lower Group below %."),
     ("No series lines", "They are on by default only in 100% stacked with a date axis and up to 24 columns; set Series lines → Show to On. They are not available in Clustered and step aside in small visuals."),
     ("The change in mix does not show", "Compare with is Pro and needs a measure in the Compare with well; check Format → Compare with → Show the change in mix."),
+    ("No trend line", "It is drawn only in Stacked, with at least 2 columns, and with a moving average only when there are at least as many columns as its period (per panel)."),
     ("The constant line sits on zero", "In Stacked and Clustered its value is in the units of the measure; in 100% stacked it is a percent. The field name says which (Value or Value (%))."),
     ("Clicks do not filter", "The report author has turned interactions off, or the visual is in format mode."),
 ]

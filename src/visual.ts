@@ -1075,17 +1075,21 @@ export class Visual implements IVisual {
             this.drawNotes.push(this.t("UI_PreviewPanels", "Pro preview: first {0} of {1} panels.").replace("{0}", String(PREVIEW_PANELS)).replace("{1}", String(model.panels.length)));
         }
         const limit = this.columnLimit(W, H, vertical);
-        if (model.columns.length > limit)
-            this.drawNotes.push(this.t("UI_ColumnsOf", "Showing {0} of {1} columns.").replace("{0}", String(limit)).replace("{1}", String(model.columns.length)));
-        let all = panels.map(p => panelColumns(model, p, limit));
+        let all = panels.map(p => panelColumns(model, p));
         // 1.1 Ocultar valores cero: un segmento a cero no se dibuja ni se enfoca, y una columna que es cero en todos los
-        // paneles sale del eje (en todos a la vez: los paneles comparten categorías).
+        // paneles sale del eje (en todos a la vez: los paneles comparten categorías). Antes del límite de columnas, para que
+        // la nota «Showing n of m» cuente solo las que quedan y las ocultas no ocupen sitio.
         if (s.hideZeros) {
             const nz = (c: MCell) => c.pos !== 0 || c.neg !== 0 || c.value !== 0;
             all = all.map(pc => pc.map(c => ({ col: c.col, cells: c.cells.filter(nz) })));
             const keep = new Set<string>();
             for (const pc of all) for (const c of pc) if (c.cells.length) keep.add(c.col);
             all = all.map(pc => pc.filter(c => keep.has(c.col)));
+        }
+        const nCols = all.length ? all[0].length : 0;
+        if (nCols > limit) {
+            this.drawNotes.push(this.t("UI_ColumnsOf", "Showing {0} of {1} columns.").replace("{0}", String(limit)).replace("{1}", String(nCols)));
+            all = all.map(pc => pc.slice(0, limit));
         }
 
         // Etiquetas de serie al final (SPEC §2): en Auto sustituyen a la leyenda cuando hay ≤ 8 series con nombre y sitio;
@@ -2209,7 +2213,7 @@ export class Visual implements IVisual {
         }
         const link = (txt: string, url: string, cls: string): HTMLElement => {
             const a = mk("a", cls) as HTMLAnchorElement;
-            a.href = url; a.tabIndex = 0; a.textContent = txt;
+            a.tabIndex = 0; a.textContent = txt; a.setAttribute("role", "link");   // sin href: solo se abre con launchUrl
             if (hc.on) { a.style.background = "transparent"; a.style.borderColor = fg; }
             const open = (e: Event) => { e.preventDefault(); e.stopPropagation(); this.host.launchUrl(url); };
             a.addEventListener("click", open);

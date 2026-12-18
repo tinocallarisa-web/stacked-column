@@ -16,8 +16,8 @@ WHAT TO CHECK
 Totals on every stack, 8 brands + Others. Format > Chart > Layout: 100% stacked (dimmed totals, series lines),
 Clustered. Values = Variación stock: net totals; in 100% a note counts negatives.
 3. Free features: Format > Legend > Show series as = Labels at the end; Reference lines;
-Series > Segment color (fx). Trend line > Trend of the totals (Linear / Moving average);
-Totals > Markers; Chart > Hide zero values.
+Series > Segment color (fx). With Layout = Stacked: Trend line > Trend of the totals;
+Totals > Markers on the totals; Chart > Hide zero values.
 4. Pro: Compare with = Litros AA (change in mix on labels); Small multiples = Canal;
 Style template = Boardroom; Series > Baseline series = a brand name.
 5. Click a segment, a total (column), a legend item (series) or Others (all members; above

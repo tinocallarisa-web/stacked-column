@@ -56,7 +56,7 @@ FORMAT PANE
   and colour, segment borders.
 - Data labels -- content (value, % of column, both), font, size, colour (empty = black or white for contrast),
   display units, decimals of the %, hide below % of the column.
-- Totals (with Markers on the totals and the Σ group total in Clustered), Trend line, Series lines, Compare with, Reference lines, Value axis, Category axis,
+- Totals (with Markers on the totals and the Σ group total in Clustered), Series lines, Compare with, Reference lines, Trend line, Value axis, Category axis,
   Legend, Small multiples, Accessibility, Background.
 
 FREE FEATURES WORTH TURNING ON
@@ -73,10 +73,11 @@ FREE FEATURES WORTH TURNING ON
 - Clustered group total: Totals -> Group total in Clustered writes Σ under each group.
 - Trend line (Format -> Trend line, Stacked): Linear for "up or down over the period?", Moving average (3 columns by
   default) to smooth a monthly total. One line per panel in small multiples.
-- Markers on the totals (Totals -> Markers): a circle, square or diamond on top of every stack, good with the trend line.
-- Hide zero values (Chart): no zero segments, no labels of 0, no empty columns.
+- Markers on the totals (Totals -> Markers): a circle, square or diamond at the net total of every stack (Stacked), good with the trend line.
+- Hide zero values (Chart): no zero segments, no labels of 0, no columns that are zero in every panel.
 - Copy or paste format (Style template): copy the format of one chart and paste it into the other stacked charts of
-  the report, while you edit. Data, texts, fx rules and number settings stay as they are.
+  the report, while you edit; Apply replaces the current look. Series colours, Layout, Total shows, the Others grouping, display
+  units, the constant line value, Compare with, Accessibility, data, texts and fx rules are not copied.
 
 PRO
 ---
