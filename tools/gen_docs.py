@@ -25,7 +25,8 @@ plantilla = io.open(os.path.join(WC, "privacy.html"), encoding="utf-8").read()
 HEAD = plantilla[:plantilla.index("<body>")]
 HEADER = plantilla[plantilla.index("<header>"):plantilla.index("</header>") + len("</header>")]
 sup = io.open(os.path.join(WC, "support.html"), encoding="utf-8").read()
-SCRIPT = sup[sup.rindex("<script"):sup.rindex("</script>") + len("</script>")]
+# El script del buscador (no el último: desde el 14-12 el último es el de GoatCounter).
+SCRIPT = next(m.group(0) for m in re.finditer(r"<script>.*?</script>", sup, re.S) if "docsearch" in m.group(0))
 E = html.escape
 
 
